@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hapklaar</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hapklaar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+</head>
+<body>
+<main id="day"></main>
+<button class="fab" id="fab" data-a="add" aria-label="Eten toevoegen"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
+<dialog id="dlg" aria-labelledby="st">
+  <div class="sh"><h2 id="st" tabindex="-1"></h2><button data-a="close" aria-label="Sluiten"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sb" id="sb"></div>
+  <div class="sf" id="sf"></div>
+</dialog>
+<div id="toast" popover="manual" role="status"><span></span><button data-a="undo">Ongedaan</button></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
