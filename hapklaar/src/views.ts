@@ -3,37 +3,44 @@ import { dayName, shift } from './dates';
 import { MEALS, onDay } from './diary';
 import { nf, toInput } from './numbers';
 import type { Data } from './store';
+import { tipFor } from './tips';
 import type { Food, Macros, Meal } from './types';
 
 export const h = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const icon = (d: string): string => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+export const icon = (d: string): string => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLUS = icon('M12 5v14M5 12h14');
-const MACROS: [keyof Macros & ('p' | 'c' | 'f'), string][] = [['p', 'Eiwit'], ['c', 'Koolhydraten'], ['f', 'Vet']];
-const STRIPES = [...'312413221431123214122341132142131224113241213422131412321431'].map(Number);
+export const MACROS: [keyof Macros & ('p' | 'c' | 'f'), string][] = [['p', 'Eiwit'], ['c', 'Koolhydraten'], ['f', 'Vet']];
+export const STRIPES = [...'312413221431123214122341132142131224113241213422131412321431'].map(Number);
 
-export function dayView(data: Data, day: string): string {
+/** Eigen icoontjes: een halter, een korenaar en een druppel. */
+const GLYPH = { p: 'M9 12h6M6.500 7v10M3.500 9.500v5M17.500 7v10M20.500 9.500v5', c: 'M12 21V8M12 12c-4 0-5-2-5-4 3 0 5 1 5 4zM12 12c4 0 5-2 5-4-3 0-5 1-5 4zM12 17c-4 0-5-2-5-4 3 0 5 1 5 4zM12 17c4 0 5-2 5-4-3 0-5 1-5 4zM12 8c-1.500-2-1.500-3.500 0-5 1.500 1.500 1.500 3 0 5z', f: 'M12 3c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11zM10 14h.01M14 14h.01M12 17h.01' };
+const FLAME = 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2.500-5 .3 1.600 1 2.400 2 3C10.500 9 10 6 12 3z';
+
+export function dayView(data: Data, day: string, showTip = false): string {
   const goals = data.goals ?? DEFAULT_GOALS, list = onDay(data.entries, day), sum = total(list);
-  const max = budget(goals, data.burns.find(b => b.date === day)?.kcal), left = Math.round(max - sum.kcal);
+  const burned = data.burns.find(b => b.date === day)?.kcal, max = budget(goals, burned), left = Math.round(max - sum.kcal);
   const bars = barSplit(sum, max, STRIPES.length);
   const color = (i: number) => i < bars.p ? 'p' : i < bars.p + bars.c ? 'c' : i < bars.p + bars.c + bars.f ? 'f' : '';
   const name = dayName(day);
 
   return `<div id="hero">
-    <div id="dn"><button data-a="prev" aria-label="Vorige dag">${icon('M15 5l-7 7 7 7')}</button><h1>${h(name[0]!.toUpperCase() + name.slice(1))}</h1><button data-a="next" aria-label="Volgende dag">${icon('M9 5l7 7-7 7')}</button></div>
+    <div id="dn"><button data-a="prev" aria-label="Vorige dag">${icon('M15 5l-7 7 7 7')}</button><div class="pick"><h1>${h(name[0]!.toUpperCase() + name.slice(1))}</h1>${icon('M7 10l5 5 5-5')}<input type="date" id="date" aria-label="Kies een dag" value="${day}"></div><button data-a="next" aria-label="Volgende dag">${icon('M9 5l7 7-7 7')}</button></div>
     <div class="card kc"><p>${left < 0 ? '' : 'Je kunt nog '}<strong>${nf(Math.abs(left))}</strong> ${left < 0 ? 'kcal boven je doel' : 'kcal eten'}</p>
       <div id="bars" role="img" aria-label="${nf(sum.kcal)} van ${nf(max)} kcal gegeten">${STRIPES.map((w, i) => `<i style="flex:${w}" class="${color(i)}"></i>`).join('')}</div>
-      <div class="under num"><span id="eaten">${nf(sum.kcal)} kcal gegeten</span><span class="mute">Doel: ${nf(goals.kcal)}${max > goals.kcal ? ` + ${nf(max - goals.kcal)}` : ''}</span></div></div>
+      <div class="under num"><span id="eaten">${nf(sum.kcal)} kcal gegeten</span><span class="mute">Doel: ${nf(goals.kcal)}${max > goals.kcal ? ` + <b class="brn">${nf(max - goals.kcal)}</b>` : ''}</span></div>
+      <button id="burn" data-a="burn">${icon(FLAME)}${burned == null ? 'Verbrande kcal toevoegen' : `${nf(burned)} kcal verbrand`}</button></div>
     <div class="rings">${MACROS.map(([k, label]) => ring(k, label, sum[k], goals[k])).join('')}</div>
   </div>
   <div id="list">
-    ${data.goals ? '' : '<p class="note small">Dit zijn voorbeelddoelen. Je eigen doelen instellen komt in een volgende versie.</p>'}
+    ${data.goals ? '' : '<p class="note small">Dit zijn voorbeelddoelen. <button class="link" data-a="wizard"><b>Maak je eigen plan</b></button></p>'}
+    ${showTip ? `<aside class="tip"><button data-a="tipoff" aria-label="Tip sluiten">${icon('M7 7l10 10M17 7L7 17')}</button><p class="acc small"><b>Tip van de dag</b></p><h2>${tipFor(day)[0]}</h2><p class="mute">${tipFor(day)[1]}</p></aside>` : ''}
     ${MEALS.map(([m, label]) => mealCard(data, day, m, label)).join('')}
   </div>`;
 }
 
-function ring(k: string, label: string, eaten: number, goal: number): string {
+function ring(k: 'p' | 'c' | 'f', label: string, eaten: number, goal: number): string {
   const q = eaten / (goal || 1), left = Math.round(goal - eaten);
-  return `<div class="card"><span>${label}</span><svg viewBox="0 0 76 76" aria-hidden="true"><g fill="none" stroke-width="7" transform="rotate(-90 38 38)"><circle cx="38" cy="38" r="33" stroke="var(--off)"/>${q > 0 ? `<circle cx="38" cy="38" r="33" stroke="var(--${k})" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100, q * 100)} 200"/>` : ''}</g><text x="38" y="44" fill="var(--${k})">${nf(q * 100)}%</text></svg><b class="num">${nf(Math.abs(left))}</b> <small class="mute">g ${left < 0 ? 'erboven' : 'over'}</small></div>`;
+  return `<div class="card"><span class="ml" style="--k:var(--${k})">${label}${icon(GLYPH[k])}</span><svg viewBox="0 0 76 76" aria-hidden="true"><g fill="none" stroke-width="7" transform="rotate(-90 38 38)"><circle cx="38" cy="38" r="33" stroke="var(--off)"/>${q > 0 ? `<circle cx="38" cy="38" r="33" stroke="var(--${k})" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100, q * 100)} 200"/>` : ''}</g><text x="38" y="44" fill="var(--${k})">${nf(q * 100)}%</text></svg><b class="num">${nf(Math.abs(left))}</b> <small class="mute">g ${left < 0 ? 'erboven' : 'over'}</small></div>`;
 }
 
 function mealCard(data: Data, day: string, m: Meal, label: string): string {

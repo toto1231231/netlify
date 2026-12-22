@@ -21,3 +21,20 @@ export interface Food extends Macros {
   /** Hoeveelheid van de vorige keer, als die er is. */
   lastAmount?: number;
 }
+
+export type Sex = 'm' | 'v';
+export type Job = 'geen' | 'kantoor' | 'licht' | 'gemiddeld' | 'zwaar';
+export type Free = 'weinig' | 'redelijk' | 'heel';
+export interface Profile {
+  sex: Sex; age: number; height: number; sleep: number;
+  job: Job; workDays: number; workHours: number; free: Free;
+  /** Uren sport per week. */
+  sport: number;
+}
+/** Percentages van de energie, samen 100. */
+export interface Split { c: number; p: number; f: number }
+export interface Plan {
+  id: 'plan'; profile: Profile; start: number; startDate: string; target: number;
+  weeks: number; diet: string; split: Split; kcal: number; endDate: string;
+}
+export interface Weight { date: string; kg: number }

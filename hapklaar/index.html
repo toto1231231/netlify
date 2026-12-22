@@ -17,9 +17,14 @@
 </head>
 <body>
 <main id="day"></main>
+<main id="goals" hidden></main>
+<nav aria-label="Menu"><div>
+  <button data-a="tab" data-v="day"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5v14M16 5v9M20 5v14"/></svg>Dagboek</button>
+  <button data-a="tab" data-v="goals"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>Doelen</button>
+</div></nav>
 <button class="fab" id="fab" data-a="add" aria-label="Eten toevoegen"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
 <dialog id="dlg" aria-labelledby="st">
-  <div class="sh"><h2 id="st" tabindex="-1"></h2><button data-a="close" aria-label="Sluiten"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh"><button id="back" data-a="back" aria-label="Terug" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="prog" role="progressbar" aria-label="Voortgang" aria-valuemin="1" hidden></div><h2 id="st" tabindex="-1"></h2><button data-a="close" aria-label="Sluiten"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="sb" id="sb"></div>
   <div class="sf" id="sf"></div>
 </dialog>
