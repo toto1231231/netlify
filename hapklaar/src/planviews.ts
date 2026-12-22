@@ -4,6 +4,7 @@ import { advise, DIETS, FREE, grams, healthy, JOBS, kg, LIMITS, makePlan, MIN_AD
 import { num } from './numbers';
 import type { Data } from './store';
 import type { Goals, Split } from './types';
+import { wantsMotion } from './motion';
 import { h, icon, MACROS, STRIPES } from './views';
 
 const date = (s: string): string => parse(s).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -44,7 +45,8 @@ export function goalsView(data: Data): string {
     <div class="mrs">${macroRows(goals, splitOf(goals))}</div>
     <label class="chk"><input type="checkbox" id="addburn"${goals.addBurn ? ' checked' : ''}><span>Tel verbrande kcal op bij mijn dagbudget</span></label>
     <p class="small mute">${plan ? 'Laat dit uit. Je werk, beweging en sport zitten al in je plan en tellen anders dubbel.' : 'Laat dit uit als sport al in je doel zit. Anders telt je beweging dubbel.'}</p>` : ''}
-  <button class="link" data-a="manual" style="margin-top:14px">Doelen zelf invullen</button></div>`;
+  <button class="link" data-a="manual" style="margin-top:14px">Doelen zelf invullen</button>
+  <label class="chk" id="mo"><input type="checkbox" id="motion"${wantsMotion() ? ' checked' : ''}><span>Animaties</span></label></div>`;
 }
 
 export function manualSheet(g: Goals): string {

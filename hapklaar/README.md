@@ -6,7 +6,9 @@ Persoonlijk voedingsdagboek als web-app voor het beginscherm van de iPhone. Alle
 - Netlify: Base directory `hapklaar`. De rest staat in `netlify.toml`.
 - Gegevens horen bij het webadres. Verander het adres van de site dus niet.
 
-Klaar: dagboek en opslag, persoonlijk plan en doelen, verbrande kcal, barcode en Open Food Facts, tellen per stuk. Volgt: weekoverzicht, back-up.
+Klaar: dagboek en opslag, persoonlijk plan en doelen, verbrande kcal, barcode en Open Food Facts, tellen per stuk. Volgt: back-up, weekoverzicht.
+
+Kassaband (`src/belt.ts`), tekeningen (`src/art.ts`, zelf gemaakt) en kassabon (`src/receipt.ts`). Beweging staat in `src/motion.ts`: kort, nooit blokkerend, en uit bij "Verminder beweging" of met de schakelaar bij Doelen.
 
 Scannen (`src/scan.ts`): camera en ZXing (WebAssembly, MIT) in de app zelf. Zoekt eerst in je eigen producten, dan in Open Food Facts (gegevens onder de ODbL), daarna vul je zelf in. Ontbrekende voedingswaarden blijven leeg. Alleen het barcodenummer gaat naar Open Food Facts.
 

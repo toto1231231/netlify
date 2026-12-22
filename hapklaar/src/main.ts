@@ -8,13 +8,16 @@ import { isStoreCode, normalize, validCode } from './barcode';
 import { BASE } from './base';
 import { readBurn } from './burn';
 import { mealAt, shift, today } from './dates';
-import { copyMeal, entryFood, mealName, plan, productFood, readFood, recent, search, type FormText } from './diary';
+import { copyMeal, entryFood, mealName, onDay, plan, productFood, readFood, recent, search, type FormText } from './diary';
 import { nf, num, toInput } from './numbers';
-import { DEFAULT_GOALS } from './calc';
+import { budget, DEFAULT_GOALS, total } from './calc';
 import { draftOf, grams, kg, LIMITS, makePlan, readGoals, stepError, STEPS, weekRange, type Draft } from './plan';
 import { burnSheet, dietText, goalsView, manualSheet, paceText, paceView, QUESTION, stepView, weightSheet } from './planviews';
 import { impossible, lookup, missing } from './off';
 import type { Camera } from './scan';
+import { rollBelt, snap, turnBelt } from './belt';
+import { countUp, fade, moving, play, pop, setMotion } from './motion';
+import { receiptView } from './receipt';
 import { KEYS, load, save, type Change, type Data } from './store';
 import type { Entry, Food, Goals, Meal, Unit } from './types';
 import { amountOf, isLoose, startCount, step as stepCount, type Count } from './units';
@@ -29,7 +32,7 @@ type Sheet =
   | FoodSheet
   | { kind: 'form'; meal: Meal; food: Partial<Food>; back?: FoodSheet; why?: string }
   | { kind: 'scan'; meal: Meal; code?: string }
-  | { kind: 'burn' } | { kind: 'manual' } | { kind: 'weight' }
+  | { kind: 'bon' } | { kind: 'burn' } | { kind: 'manual' } | { kind: 'weight' }
   | { kind: 'wizard'; step: number; draft: Draft };
 
 let data: Data = { entries: [], products: [], burns: [], goals: null, plan: null, weights: [] };
@@ -63,12 +66,20 @@ async function commitToast(changes: Change[], text: string): Promise<boolean> {
 }
 
 /* ---------- schermen ---------- */
-let shown = { day: '', n: 0 };
+let shown = { day: '', n: 0, kcal: 0, left: 0 };
 function render(): void {
   $('day').hidden = tab !== 'day'; $('goals').hidden = tab !== 'goals'; $('fab').hidden = tab !== 'day';
   if (tab === 'day') {
-    $('day').innerHTML = dayView(data, day, day === today() && tipClosed !== day, shown.day === day ? shown.n : Infinity);
-    shown = { day, n: filledBars(data, day) };
+    const was = shown, same = was.day === day, old = same ? snap() : null;
+    const sum = total(onDay(data.entries, day)), max = budget(data.goals ?? DEFAULT_GOALS, data.burns.find(x => x.date === day)?.kcal);
+    $('day').innerHTML = dayView(data, day, day === today() && tipClosed !== day, same ? was.n : Infinity);
+    shown = { day, n: filledBars(data, day), kcal: Math.round(sum.kcal), left: Math.abs(Math.round(max - sum.kcal)) };
+    // Alleen wat veranderde beweegt; opnieuw openen speelt niets af.
+    if (old) {
+      const wait = dlg.open ? 80 : 0, [eaten, left] = document.querySelectorAll('.digits strong');
+      rollBelt(old, wait);
+      countUp(eaten, was.kcal, shown.kcal, nf, 320, wait + 200); countUp(left, was.left, shown.left, nf, 320, wait + 200);
+    } else if (was.day) { turnBelt(day > was.day ? 1 : -1); fade($('list')); }
   }
   else $('goals').innerHTML = goalsView(data);
   document.querySelectorAll<HTMLElement>('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -79,8 +90,19 @@ let tipClosed = ((): string | null => { try { return localStorage.getItem(TIP); 
 function ui(title: string, body: string, foot = ''): void {
   $('st').textContent = title; $('sb').innerHTML = body; $('sf').innerHTML = foot; $('sf').hidden = !foot;
 }
+/** Sluit het venster met een korte beweging. Het dagboek eronder is dan al bijgewerkt. */
+let closing = 0;
+function closeDlg(): void {
+  if (!dlg.open || closing) return;
+  endScan(); sheet = null;
+  if (!moving()) return dlg.close();
+  dlg.classList.add('uit');
+  closing = window.setTimeout(() => { closing = 0; dlg.classList.remove('uit'); dlg.close(); }, 140);
+}
 function open(s: Sheet): void {
   endScan();
+  clearTimeout(closing); closing = 0; dlg.classList.remove('uit');
+  const from = sheet;
   sheet = s;
   const full = s.kind === 'wizard';
   dlg.classList.toggle('full', full); dlg.classList.toggle('scan', s.kind === 'scan'); $('back').hidden = !full; $('prog').hidden = !full;
@@ -95,6 +117,8 @@ function open(s: Sheet): void {
     ui('Scan een barcode', scanSheet());
   } else if (s.kind === 'wizard') {
     openStep(s);
+  } else if (s.kind === 'bon') {
+    ui('Je bon', receiptView(data, day));
   } else if (s.kind === 'burn') {
     const now = data.burns.find(b => b.date === day)?.kcal, save = '<button class="main" type="submit" form="bf">Opslaan</button>';
     ui('Verbrande kcal', burnSheet(day, now, !!data.goals?.addBurn), now == null ? save : `<div class="two"><button class="alt" data-a="burnrm">Wissen</button>${save}</div>`);
@@ -109,6 +133,8 @@ function open(s: Sheet): void {
   if (!dlg.open) dlg.showModal();
   $('sb').scrollTop = 0;
   $('st').focus();
+  if (from?.kind === 'wizard' && s.kind === 'wizard' && from.step !== s.step) play($('sb').firstElementChild, [{ transform: `translateX(${s.step > from.step ? 28 : -28}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 180);
+  else if (from && from.kind !== s.kind) fade($('sb'), 140);
   if (s.kind === 'scan') void startCam(s);
 }
 
@@ -121,6 +147,8 @@ function showCount(typing = false): void {
   $('calc').innerHTML = labelView(sheet.food, sheet); $('pcs').innerHTML = piecesView(sheet);
   if (!typing) $<HTMLInputElement>('am').value = toInput(sheet.n);
 }
+/** De laatst gekozen snee veert even op. */
+const popPiece = (n: number): void => pop($('pcs').querySelector(`[data-v="${Math.ceil(n)}"] svg`));
 /** Je woog zelf een stuk: vanaf nu telt dat gewicht voor dit product. */
 function setWeight(grams: number): void {
   if (sheet?.kind !== 'food') return;
@@ -166,7 +194,8 @@ async function findCode(s: ScanSheet, raw: string): Promise<void> {
   const code = normalize(raw), own = data.products.find(p => p.code === code);
   s.code = code; // vanaf nu mag de camera niets meer overnemen
   endScan();
-  if (own) return openFood(recent(data.entries, data.products, BASE, Infinity).find(f => f.pid === own.id) ?? productFood(own), s.meal);
+  const print = (f: Food): void => { openFood(f, s.meal); $('calc').classList.add('print'); };
+  if (own) return print(recent(data.entries, data.products, BASE, Infinity).find(f => f.pid === own.id) ?? productFood(own));
   $('view').hidden = false; $('view').innerHTML = `<div class="label hit">${codeSvg(code)}</div>`; $('cf').hidden = true;
   scanSay('<p>Zoeken in Open Food Facts</p>');
   const ctl = search$ = new AbortController(), r = await lookup(code, ctl.signal);
@@ -178,7 +207,7 @@ async function findCode(s: ScanSheet, raw: string): Promise<void> {
   const gaps = missing(f);
   if (gaps.length) return open({ kind: 'form', meal: s.meal, food: f, why: `Open Food Facts mist ${new Intl.ListFormat('nl').format(gaps)}. Neem dit over van het pakje.` });
   if (impossible(f)) return open({ kind: 'form', meal: s.meal, food: f, why: 'De waarden in Open Food Facts kunnen niet kloppen. Vergelijk ze met het pakje.' });
-  openFood(f, s.meal);
+  print(f);
 }
 const byHand = (meal: Meal, code: string): void => open({
   kind: 'form', meal, food: { unit: 'g', code },
@@ -243,7 +272,7 @@ async function usePlan(d: Draft): Promise<void> {
   const { plan } = makePlan(d, today());
   const goals: Goals & { id: 'goals' } = { id: 'goals', ...grams(plan.kcal, plan.split), addBurn: data.goals?.addBurn ?? false };
   const done = await commitToast([{ kind: 'plan', put: plan }, { kind: 'goals', put: goals }, { kind: 'weights', put: { date: today(), kg: plan.start } }], 'Je plan staat klaar.');
-  if (done) { dlg.close(); tab = 'goals'; render(); scrollTo(0, 0); }
+  if (done) { closeDlg(); tab = 'goals'; render(); scrollTo(0, 0); }
 }
 
 function showResults(): void {
@@ -280,7 +309,7 @@ let busy = false;
 const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
   prev: () => go(shift(day, -1)),
   next: () => go(shift(day, 1)),
-  close: () => dlg.close(),
+  close: () => closeDlg(),
   add: b => open({ kind: 'add', meal: b.dataset.m as Meal ?? mealAt(new Date().getHours()), q: '' }),
   new: () => { if (sheet?.kind === 'add') open({ kind: 'form', meal: sheet.meal, food: { name: sheet.q.trim(), unit: 'g' } }); },
   pick: b => {
@@ -291,8 +320,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
     const e = data.entries.find(x => x.id === b.dataset.id);
     if (e) openFood(entryFood(e, data.products, BASE), e.meal, e, e);
   },
-  step: b => { if (sheet?.kind === 'food') { sheet.n = stepCount(sheet.n || 0, Number(b.dataset.v), isLoose(sheet.list[sheet.at]!)); showCount(); } },
-  pieces: b => { if (sheet?.kind === 'food') { sheet.n = Number(b.dataset.v); showCount(); $('pcs').querySelector<HTMLElement>(`[data-v="${sheet.n}"]`)?.focus(); } },
+  step: b => { if (sheet?.kind === 'food') { sheet.n = stepCount(sheet.n || 0, Number(b.dataset.v), isLoose(sheet.list[sheet.at]!)); showCount(); popPiece(sheet.n); } },
+  pieces: b => { if (sheet?.kind === 'food') { sheet.n = Number(b.dataset.v); showCount(); popPiece(sheet.n); $('pcs').querySelector<HTMLElement>(`[data-v="${sheet.n}"]`)?.focus(); } },
   unit: b => {
     if (sheet?.kind !== 'food') return;
     const at = Number(b.dataset.i), now = amountOf(sheet);
@@ -326,17 +355,20 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
     const { entry, product } = plan({ ...s, amount, ...(isLoose(unit) ? { n: undefined } : { pn: unit.name }), day, products: data.products, now: Date.now() });
     const changes: Change[] = [{ kind: 'entries', put: entry }];
     if (product) changes.push({ kind: 'products', put: product });
-    if (await commitToast(changes, s.old ? 'Aangepast.' : `${s.food.name} toegevoegd.`)) dlg.close();
+    // Het venster ligt er nog voor, dus dit zie je niet verspringen; zo zie je het product landen.
+    if (!s.old) scrollTo(0, 0);
+    if (await commitToast(changes, s.old ? 'Aangepast.' : `${s.food.name} toegevoegd.`)) closeDlg();
   },
   rm: async () => {
-    if (sheet?.kind === 'food' && sheet.old && await commitToast([{ kind: 'entries', del: sheet.old.id }], 'Verwijderd.')) dlg.close();
+    if (sheet?.kind === 'food' && sheet.old && await commitToast([{ kind: 'entries', del: sheet.old.id }], 'Verwijderd.')) closeDlg();
   },
   forget: async () => {
-    if (sheet?.kind === 'form' && sheet.food.pid && await commitToast([{ kind: 'products', del: sheet.food.pid }], 'Verwijderd uit je producten.')) dlg.close();
+    if (sheet?.kind === 'form' && sheet.food.pid && await commitToast([{ kind: 'products', del: sheet.food.pid }], 'Verwijderd uit je producten.')) closeDlg();
   },
   copy: b => commitToast(copyMeal(data.entries, day, b.dataset.m as Meal, Date.now()).map(put => ({ kind: 'entries', put })),
     'Overgenomen.'),
-  tab: b => { tab = b.dataset.v as typeof tab; render(); scrollTo(0, 0); },
+  tab: b => { const to = b.dataset.v as typeof tab; if (to !== tab) { tab = to; render(); fade($(to)); } scrollTo(0, 0); },
+  bon: () => open({ kind: 'bon' }),
   tipoff: () => { tipClosed = today(); try { localStorage.setItem(TIP, tipClosed); } catch { /* alleen voor nu onthouden */ } render(); },
   wizard: () => open({ kind: 'wizard', step: 0, draft: draftOf(data.plan, weightNow()) }),
   back: () => { if (sheet?.kind === 'wizard' && sheet.step) open({ ...sheet, step: sheet.step - 1 }); },
@@ -346,6 +378,8 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
     if (error) return fail(error);
     if (step === 'overzicht') return usePlan(sheet.draft);
     open({ ...sheet, step: sheet.step + 1 });
+    // De barcode van je plan wordt één keer streepje voor streepje geprint.
+    if (STEPS[sheet.step] === 'overzicht') $('sb').querySelectorAll('.bc i').forEach((x, i) => play(x, [{ transform: 'scaleY(0)' }, { transform: 'none' }], 160, 60 + i * 6));
   },
   choose: b => {
     if (sheet?.kind !== 'wizard') return;
@@ -364,7 +398,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
   manual: () => open({ kind: 'manual' }),
   weight: () => open({ kind: 'weight' }),
   burn: () => open({ kind: 'burn' }),
-  burnrm: async () => { if (await commitToast([{ kind: 'burns', del: day }], 'Gewist.')) dlg.close(); },
+  burnrm: async () => { if (await commitToast([{ kind: 'burns', del: day }], 'Gewist.')) closeDlg(); },
   paste: async () => {
     let text = '';
     try { text = await navigator.clipboard.readText(); } catch { return fail('Plakken lukt niet. Houd het vak ingedrukt en kies Plak, of typ het getal.'); }
@@ -376,7 +410,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
 };
 
 document.addEventListener('click', async e => {
-  if (e.target === dlg) return dlg.close();
+  if (e.target === dlg) return closeDlg();
   const b = (e.target as Element).closest<HTMLElement>('[data-a]');
   if (!b || busy) return; // dubbel tikken mag niet twee keer opslaan
   busy = true;
@@ -390,7 +424,7 @@ const formText = (): FormText => {
 async function saveBurn(text: string): Promise<void> {
   const n = readBurn(text);
   if (Number.isNaN(n)) return fail(text.split('\n').filter(x => /\d/.test(x)).length > 1 ? 'Dit zijn meerdere getallen. Zet Group By op Day in je opdracht.' : 'Vul één getal in tussen 0 en 10.000.');
-  if (await commitToast([{ kind: 'burns', put: { date: day, kcal: n, t: Date.now() } }], `${nf(n)} kcal verbrand opgeslagen.`)) dlg.close();
+  if (await commitToast([{ kind: 'burns', put: { date: day, kcal: n, t: Date.now() } }], `${nf(n)} kcal verbrand opgeslagen.`)) closeDlg();
 }
 $('sb').addEventListener('submit', async e => {
   e.preventDefault();
@@ -405,11 +439,11 @@ $('sb').addEventListener('submit', async e => {
     else if (sheet?.kind === 'weight') {
       const v = kg($<HTMLInputElement>('wk').value);
       if (!(v >= 35 && v <= 300)) return fail('Vul je gewicht in kilo in, tussen 35 en 300.');
-      if (await commitToast([{ kind: 'weights', put: { date: today(), kg: v } }], 'Gewicht bijgewerkt.')) dlg.close();
+      if (await commitToast([{ kind: 'weights', put: { date: today(), kg: v } }], 'Gewicht bijgewerkt.')) closeDlg();
     } else if (sheet?.kind === 'manual') {
       const g = readGoals({ kcal: gram('kcal'), p: gram('p'), c: gram('c'), f: gram('f') }, !!data.goals?.addBurn);
       if (typeof g === 'string') return fail(g);
-      if (await commitToast([{ kind: 'goals', put: { id: 'goals', ...g } }], 'Je doelen zijn opgeslagen.')) dlg.close();
+      if (await commitToast([{ kind: 'goals', put: { id: 'goals', ...g } }], 'Je doelen zijn opgeslagen.')) closeDlg();
     }
   } finally { busy = false; }
   if (sheet?.kind !== 'form') return;
@@ -434,10 +468,15 @@ $('sb').addEventListener('input', e => {
   }
   if (sheet?.kind === 'food' && t.id === 'am') { sheet.n = num(t.value) || 0; showCount(true); }
   if (sheet?.kind === 'food' && t.id === 'pw') setWeight(num(t.value) || 0);
-  if (sheet?.kind === 'scan') $('ferr').hidden = true;
+  if (sheet?.kind === 'scan') {
+    $('ferr').hidden = true;
+    // Wie typt, wil niet dat de camera ertussendoor iets anders opent.
+    if (camera) { endScan(); scanSay('<p>De camera staat uit terwijl je typt.</p><button class="alt" data-a="rescan">Camera aan</button>'); }
+  }
 });
 $('goals').addEventListener('change', e => {
   const t = e.target as HTMLInputElement;
+  if (t.id === 'motion') setMotion(t.checked);
   if (t.id === 'addburn' && data.goals) void commitToast([{ kind: 'goals', put: { ...data.goals, id: 'goals', addBurn: t.checked } }], t.checked ? 'Verbrande kcal tellen nu mee.' : 'Verbrande kcal tellen niet meer mee.');
 });
 $('day').addEventListener('change', e => {
@@ -449,7 +488,8 @@ $('sb').addEventListener('keydown', e => {
   if (e.key === 'Enter' && ['am', 'pw'].includes((e.target as Element).id)) $('sf').querySelector<HTMLElement>('.main')?.click();
   if (e.key === 'Enter' && (e.target as Element).id === 'q') (e.target as HTMLElement).blur();
 });
-dlg.addEventListener('close', () => { endScan(); sheet = null; });
+// Dit bericht komt iets later; intussen kan er al een nieuw venster open zijn.
+dlg.addEventListener('close', () => { if (!dlg.open) { endScan(); sheet = null; } });
 
 /* Het iOS-toetsenbord schuift over de pagina heen: houd de knop onderaan in beeld. */
 const vv = window.visualViewport;

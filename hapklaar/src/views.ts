@@ -1,3 +1,4 @@
+import { artFor, beltView } from './belt';
 import { modules } from './barcode';
 import { barSplit, budget, DEFAULT_GOALS, isOdd, portionOf, total } from './calc';
 import { dayName, shift } from './dates';
@@ -39,6 +40,7 @@ export function dayView(data: Data, day: string, showTip = false, before = Infin
 
   return `<div id="hero">
     <header id="dn"><button data-a="prev" aria-label="Vorige dag">${icon('M15 5l-7 7 7 7')}</button><div class="pick"><h1>${h(cap(dayName(day)))}</h1>${icon('M7 10l5 5 5-5')}<input type="date" id="date" aria-label="Kies een dag" value="${day}"></div><button data-a="next" aria-label="Volgende dag">${icon('M9 5l7 7-7 7')}</button><button id="scan" data-a="scan" aria-label="Scan een barcode">${SCAN}</button></header>
+    ${beltView(data, day)}
     <div class="kc">${dayBars(sum, max, before)}
       <div class="digits"><p><strong class="num">${nf(sum.kcal)}</strong> gegeten</p><p><strong class="num">${nf(Math.abs(left))}</strong> ${left < 0 ? 'erboven' : 'over'}</p></div>
       <div class="under"><button id="burn" data-a="burn">${icon(FLAME)}${burned == null ? 'Verbrande kcal toevoegen' : `${nf(burned)} kcal verbrand`}</button><span class="mute num">Doel ${nf(goals.kcal)}${max > goals.kcal ? ` + <b class="brn">${nf(max - goals.kcal)}</b>` : ''} kcal</span></div></div>
@@ -47,6 +49,7 @@ export function dayView(data: Data, day: string, showTip = false, before = Infin
   </div>
   <div id="list">
     ${MEALS.map(([m, label]) => mealCard(data, day, m, label)).join('')}
+    ${list.length ? '<button class="alt" data-a="bon" id="bonb">Bekijk je bon</button>' : ''}
     ${showTip ? `<aside class="tip"><button data-a="tipoff" aria-label="Tip sluiten">${icon('M7 7l10 10M17 7L7 17')}</button><h2>Tip: ${tipFor(day)[0]!.replace(/^./, c => c.toLowerCase())}</h2><p class="mute">${tipFor(day)[1]}</p></aside>` : ''}
   </div>`;
 }
@@ -57,18 +60,18 @@ function ring(k: 'p' | 'c' | 'f', label: string, eaten: number, goal: number): s
 }
 
 /** "2 sneetjes, 70 g" of gewoon "70 g". */
-const amountText = (e: Entry): string => `${e.pn && e.n ? `${h(countText(e.n, e.pn))}, ` : ''}${nf(e.amount, 1)} ${e.unit}`;
+export const amountText = (e: Entry): string => `${e.pn && e.n ? `${h(countText(e.n, e.pn))}, ` : ''}${nf(e.amount, 1)} ${e.unit}`;
 
 function mealCard(data: Data, day: string, m: Meal, label: string): string {
   const list = onDay(data.entries, day, m), before = list.length ? [] : onDay(data.entries, shift(day, -1), m);
   const same = dayName(day) === 'Vandaag' ? 'Zelfde als gisteren' : 'Zelfde als de dag ervoor';
   return `<section class="meal"><div class="row sp"><h2>${label}${list.length ? ` <span class="num">${nf(total(list).kcal)} kcal</span>` : ''}</h2><button class="add" data-a="add" data-m="${m}" aria-label="Toevoegen aan ${label.toLowerCase()}">${PLUS}</button></div>
-  ${list.map(e => `<button class="it" data-a="entry" data-id="${h(e.id)}"><div><b>${h(e.name)}</b><span class="small mute">${amountText(e)}</span></div><em class="num">${nf(portionOf(e, e.amount).kcal)}</em></button>`).join('')}
+  ${list.map(e => `<button class="it" data-a="entry" data-id="${h(e.id)}">${artFor(e, data.products)}<div><b>${h(e.name)}</b><span class="small mute">${amountText(e)}</span></div><em class="num">${nf(portionOf(e, e.amount).kcal)}</em></button>`).join('')}
   ${before.length ? `<button class="link small mute" data-a="copy" data-m="${m}">${same} (${nf(total(before).kcal)} kcal)</button>` : ''}</section>`;
 }
 
 export const foodRow = (f: Food, i: number): string =>
-  `<button class="it" data-a="pick" data-i="${i}"><div><b>${h(f.name)}</b><span class="small mute">${f.brand ? `${h(f.brand)}, ` : ''}${nf(f.kcal)} kcal per 100 ${f.unit}</span></div>${PLUS}</button>`;
+  `<button class="it" data-a="pick" data-i="${i}">${artFor(f)}<div><b>${h(f.name)}</b><span class="small mute">${f.brand ? `${h(f.brand)}, ` : ''}${nf(f.kcal)} kcal per 100 ${f.unit}</span></div>${PLUS}</button>`;
 
 /** De streepjes van een product, precies zoals op het pakje. */
 export function codeSvg(code: string): string {
@@ -81,7 +84,7 @@ export function codeSvg(code: string): string {
 export function labelView(f: Food, c: Count): string {
   const p = c.list[c.at]!, amount = amountOf(c), ok = amount > 0, v = portionOf(f, ok ? amount : 0);
   return `<div class="lt"><div><h3>${h(f.name)}</h3>${f.brand ? `<p>${h(f.brand)}</p>` : ''}</div>${f.code ? codeSvg(f.code) : ''}</div>
-  <div class="lk"><p><strong class="num">${nf(v.kcal)}</strong> kcal</p><p class="num">${ok ? `${isLoose(p) ? '' : `${h(countText(c.n, p.name))}<br>`}<b>${nf(amount, 1)} ${f.unit}</b>` : ''}</p></div>
+  <div class="lk"><p><strong class="num">${nf(v.kcal)}</strong> kcal</p>${artFor(f)}<p class="num">${ok ? `${isLoose(p) ? '' : `${h(countText(c.n, p.name))}<br>`}<b>${nf(amount, 1)} ${f.unit}</b>` : ''}</p></div>
   <div class="mac">${MACROS.map(([k, n]) => `<div style="--k:var(--${k})">${n}<b class="num">${nf(v[k], 1)} g</b></div>`).join('')}</div>`;
 }
 

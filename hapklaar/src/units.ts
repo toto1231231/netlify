@@ -133,3 +133,12 @@ const SHAPES: Record<string, Shape> = {
   beschuit: 'rond', koekje: 'rond', wrap: 'rond', ei: 'rond', bol: 'rond', broodje: 'rond', appel: 'rond', sinaasappel: 'rond', tomaat: 'rond', pizza: 'rond', ui: 'rond', wafel: 'rond',
 };
 export const shapeOf = (name: string): Shape => SHAPES[name] ?? 'blok';
+
+/** Hiervan teken je er één, hoeveel je er ook neemt: vijf lepels jam is geen vijf potten. */
+const ONCE = new Set(['voor 1 snee', 'eetlepel', 'theelepel', 'schep', 'handje', 'verpakking', 'gram', 'ml']);
+/** Hoeveel tekeningen er op de band liggen, en of de laatste half is. */
+export function drawn(n?: number, pn?: string): { count: number; half: boolean } {
+  if (!n || !pn || ONCE.has(pn)) return { count: 1, half: false };
+  const count = Math.min(6, Math.max(1, Math.ceil(n))), solid = shapeOf(pn) !== 'glas' && shapeOf(pn) !== 'kom';
+  return { count, half: solid && n < 6 && n % 1 > 0 && n % 1 <= 0.5 };
+}
