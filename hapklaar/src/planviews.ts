@@ -20,7 +20,7 @@ const progressBars = (part: number): string => {
 };
 const WHY = { p: 'Voor het behoud en herstel van je spieren.', c: 'Je belangrijkste brandstof, zeker bij sport.', f: 'Nodig voor onder andere vitamines A, D en E.' };
 const macroRows = (g: { p: number; c: number; f: number }, s: Split): string => MACROS.map(([k, label]) =>
-  `<div class="mr"><svg viewBox="0 0 76 76" aria-hidden="true"><g fill="none" stroke-width="7" transform="rotate(-90 38 38)"><circle cx="38" cy="38" r="33" stroke="var(--off)"/><circle cx="38" cy="38" r="33" stroke="var(--${k})" stroke-linecap="round" pathLength="100" stroke-dasharray="${s[k]} 200"/></g><text x="38" y="44" fill="var(--${k})">${s[k]}%</text></svg><div><b>${label} · ${nf(g[k])} g</b><p class="small mute">${WHY[k]}</p></div></div>`).join('');
+  `<div class="mr"><svg viewBox="0 0 76 76" aria-hidden="true"><g fill="none" stroke-width="7" transform="rotate(-90 38 38)"><circle cx="38" cy="38" r="33" stroke="var(--off)"/><circle cx="38" cy="38" r="33" stroke="var(--${k})" stroke-linecap="round" pathLength="100" stroke-dasharray="${s[k]} 200"/></g><text x="38" y="44" fill="var(--${k})">${s[k]}%</text></svg><div><b>${label} <span class="num">${nf(g[k])} g</span></b><p class="small mute">${WHY[k]}</p></div></div>`).join('');
 
 /** "10 kg eraf", "3 kg erbij" of "Op gewicht blijven". */
 const goalText = (from: number, to: number): string => {

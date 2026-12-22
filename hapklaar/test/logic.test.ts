@@ -99,7 +99,7 @@ describe('dagboek', () => {
   it('gebruikt bij Laatst gegeten de actuele productwaarden, zonder dubbelen', () => {
     const r = recent([entry({ id: 'a', t: 1 }), entry({ id: 'b', t: 2, amount: 175 })], [product({ kcal: 65 })], BASE);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ kcal: 65, lastAmount: 175 });
+    expect(r[0]).toMatchObject({ kcal: 65, last: { amount: 175 } });
   });
   it('kopieert alleen die maaltijd van de dag ervoor', () => {
     const c = copyMeal([entry(), entry({ id: 'e2', meal: 'l' }), entry({ id: 'e3', date: '2026-02-27' })], '2026-03-02', 'o', 50);
@@ -108,7 +108,7 @@ describe('dagboek', () => {
     expect(c[0]!.id).not.toBe('e1');
   });
   it('weigert lege en onmogelijke waarden', () => {
-    const t = { name: 'X', brand: '', unit: 'g' as const, kcal: '100', p: '1', c: '0', f: '2', portion: '' };
+    const t = { name: 'X', brand: '', unit: 'g' as const, kcal: '100', p: '1', c: '0', f: '2', portion: '', pn: 'portie', code: '' };
     expect(readFood(t)).toMatchObject({ kcal: 100, c: 0, portion: 0 });
     expect(readFood({ ...t, p: '' })).toMatch(/Vul calorieën/);
     expect(readFood({ ...t, name: ' ' })).toMatch(/naam/);

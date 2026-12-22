@@ -1,7 +1,10 @@
 import '@fontsource/sofia-sans/latin-400.css';
 import '@fontsource/sofia-sans/latin-500.css';
 import '@fontsource/sofia-sans/latin-700.css';
+import '@fontsource/sofia-sans-extra-condensed/latin-700.css';
+import '@fontsource/sofia-sans-extra-condensed/latin-800.css';
 import './style.css';
+import { isStoreCode, normalize, validCode } from './barcode';
 import { BASE } from './base';
 import { readBurn } from './burn';
 import { mealAt, shift, today } from './dates';
@@ -10,18 +13,22 @@ import { nf, num, toInput } from './numbers';
 import { DEFAULT_GOALS } from './calc';
 import { draftOf, grams, kg, LIMITS, makePlan, readGoals, stepError, STEPS, weekRange, type Draft } from './plan';
 import { burnSheet, dietText, goalsView, manualSheet, paceText, paceView, QUESTION, stepView, weightSheet } from './planviews';
+import { impossible, lookup, missing } from './off';
+import type { Camera } from './scan';
 import { KEYS, load, save, type Change, type Data } from './store';
 import type { Entry, Food, Goals, Meal, Unit } from './types';
-import { dayView, foodRow, foodSheet, formSheet, h, sumView } from './views';
+import { amountOf, isLoose, startCount, step as stepCount, type Count } from './units';
+import { codeSvg, dayView, filledBars, foodRow, foodSheet, formSheet, fromText, h, labelView, piecesView, SCAN, scanSheet } from './views';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const dlg = $<HTMLDialogElement>('dlg');
 
-type FoodSheet = { kind: 'food'; food: Food; amount: number; meal: Meal; edited: boolean; old?: Entry };
+type FoodSheet = { kind: 'food'; food: Food; meal: Meal; edited: boolean; old?: Entry } & Count;
 type Sheet =
   | { kind: 'add'; meal: Meal; q: string }
   | FoodSheet
-  | { kind: 'form'; meal: Meal; food: Partial<Food>; back?: FoodSheet }
+  | { kind: 'form'; meal: Meal; food: Partial<Food>; back?: FoodSheet; why?: string }
+  | { kind: 'scan'; meal: Meal; code?: string }
   | { kind: 'burn' } | { kind: 'manual' } | { kind: 'weight' }
   | { kind: 'wizard'; step: number; draft: Draft };
 
@@ -56,9 +63,13 @@ async function commitToast(changes: Change[], text: string): Promise<boolean> {
 }
 
 /* ---------- schermen ---------- */
+let shown = { day: '', n: 0 };
 function render(): void {
   $('day').hidden = tab !== 'day'; $('goals').hidden = tab !== 'goals'; $('fab').hidden = tab !== 'day';
-  if (tab === 'day') $('day').innerHTML = dayView(data, day, day === today() && tipClosed !== day);
+  if (tab === 'day') {
+    $('day').innerHTML = dayView(data, day, day === today() && tipClosed !== day, shown.day === day ? shown.n : Infinity);
+    shown = { day, n: filledBars(data, day) };
+  }
   else $('goals').innerHTML = goalsView(data);
   document.querySelectorAll<HTMLElement>('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
@@ -69,16 +80,19 @@ function ui(title: string, body: string, foot = ''): void {
   $('st').textContent = title; $('sb').innerHTML = body; $('sf').innerHTML = foot; $('sf').hidden = !foot;
 }
 function open(s: Sheet): void {
+  endScan();
   sheet = s;
   const full = s.kind === 'wizard';
-  dlg.classList.toggle('full', full); $('back').hidden = !full; $('prog').hidden = !full;
+  dlg.classList.toggle('full', full); dlg.classList.toggle('scan', s.kind === 'scan'); $('back').hidden = !full; $('prog').hidden = !full;
   if (s.kind === 'add') {
-    ui(`Toevoegen aan ${mealName(s.meal).toLowerCase()}`, `<input id="q" type="search" placeholder="Zoek een product" aria-label="Zoek een product" autocomplete="off" value="${h(s.q)}"><button class="alt" data-a="new" style="margin-top:10px">Zelf invoeren</button><div id="res"></div>`);
+    ui(`Toevoegen aan ${mealName(s.meal).toLowerCase()}`, `<input id="q" type="search" placeholder="Zoek een product" aria-label="Zoek een product" autocomplete="off" value="${h(s.q)}"><div class="two" style="margin-top:10px"><button class="alt" data-a="scan">${SCAN}Scan barcode</button><button class="alt" data-a="new">Zelf invoeren</button></div><div id="res"></div>`);
     showResults();
   } else if (s.kind === 'food') {
-    ui(s.food.name, foodSheet(s.food, s.amount, s.meal), s.old
+    ui(s.old ? 'Aanpassen' : 'Hoeveel neem je?', foodSheet(s.food, s, s.meal), s.old
       ? '<div class="two"><button class="alt" data-a="rm">Verwijderen</button><button class="main" data-a="save">Opslaan</button></div>'
       : `<button class="main" data-a="save">Toevoegen aan ${mealName(s.meal).toLowerCase()}</button>`);
+  } else if (s.kind === 'scan') {
+    ui('Scan een barcode', scanSheet());
   } else if (s.kind === 'wizard') {
     openStep(s);
   } else if (s.kind === 'burn') {
@@ -90,12 +104,87 @@ function open(s: Sheet): void {
     ui('Doelen zelf invullen', manualSheet(data.goals ?? DEFAULT_GOALS), '<button class="main" type="submit" form="gf">Opslaan</button>');
     showSum();
   } else {
-    ui(s.back ? 'Waarden aanpassen' : 'Nieuw product', formSheet(s.food, data.products.some(p => p.id === s.food.pid)), '<button class="main" type="submit" form="ff">Verder</button>');
+    ui(s.back ? 'Waarden aanpassen' : 'Nieuw product', formSheet(s.food, data.products.some(p => p.id === s.food.pid), s.why), '<button class="main" type="submit" form="ff">Verder</button>');
   }
   if (!dlg.open) dlg.showModal();
   $('sb').scrollTop = 0;
   $('st').focus();
+  if (s.kind === 'scan') void startCam(s);
 }
+
+/* ---------- hoeveelheid ---------- */
+const openFood = (food: Food, meal: Meal, used = food.last, old?: Entry): void =>
+  open({ kind: 'food', food, meal, edited: false, ...(old ? { old } : {}), ...startCount(food, used, !!old) });
+/** Werkt etiket en stuks bij; het invoervak alleen als je niet zelf aan het typen bent. */
+function showCount(typing = false): void {
+  if (sheet?.kind !== 'food') return;
+  $('calc').innerHTML = labelView(sheet.food, sheet); $('pcs').innerHTML = piecesView(sheet);
+  if (!typing) $<HTMLInputElement>('am').value = toInput(sheet.n);
+}
+/** Je woog zelf een stuk: vanaf nu telt dat gewicht voor dit product. */
+function setWeight(grams: number): void {
+  if (sheet?.kind !== 'food') return;
+  const p = sheet.list[sheet.at]!;
+  sheet.list[sheet.at] = { ...p, grams, from: 'eigen' };
+  if (grams > 0) {
+    sheet.food = { ...sheet.food, portion: grams, pn: p.name, own: true, guess: false, src: sheet.food.src === 'base' ? '' : sheet.food.src };
+    sheet.edited = true;
+    $('pf').textContent = fromText(sheet);
+    const chip = $('sb').querySelector(`[data-a=unit][data-i="${sheet.at}"] span`);
+    if (chip) chip.textContent = `${nf(grams, 1)} ${sheet.food.unit}`;
+  }
+  showCount(true);
+}
+
+/* ---------- scanner ---------- */
+type ScanSheet = Extract<Sheet, { kind: 'scan' }>;
+let camera: Camera | null = null, search$: AbortController | null = null, light = false;
+/** Camera uit en lopende zoekopdracht stoppen. */
+function endScan(): void { camera?.stop(); camera = null; light = false; search$?.abort(); search$ = null; }
+const scanSay = (html: string): void => { $('scm').innerHTML = html; };
+
+async function startCam(s: ScanSheet): Promise<void> {
+  scanSay('<p>Camera starten</p>');
+  try {
+    const { startScan } = await import('./scan');
+    if (sheet !== s || s.code) return;
+    const cam = await startScan($<HTMLVideoElement>('cam'), code => { camera = null; if (sheet === s && !s.code) void findCode(s, code); });
+    // Intussen gesloten, of er loopt al een zoekopdracht of andere camera.
+    if (sheet !== s || s.code || camera || document.hidden) return cam.stop();
+    camera = cam;
+    scanSay(`<p>Hou de streepjes in het kader. Is het beeld wazig? Hou je iPhone iets verder weg.</p>${cam.torch ? '<button class="alt" data-a="torch" aria-pressed="false">Lamp aan</button>' : ''}`);
+  } catch (e) {
+    if (sheet !== s || s.code) return;
+    $('view').hidden = true;
+    const name = (e as Error).name;
+    scanSay(`<p class="note">${name === 'NotAllowedError' ? 'De app mag de camera niet gebruiken. Sluit de app, open hem opnieuw en kies Sta toe als je iPhone erom vraagt. Je kunt het nummer ook typen.'
+      : name === 'NotFoundError' || name === 'NotSupportedError' ? 'Er is hier geen camera beschikbaar. Typ het nummer hieronder.' : 'De camera start niet. Sluit andere apps die de camera gebruiken, of typ het nummer.'}</p><button class="alt" data-a="rescan">Probeer opnieuw</button>`);
+  }
+}
+/** Eerst je eigen producten, dan Open Food Facts, anders zelf invullen. */
+async function findCode(s: ScanSheet, raw: string): Promise<void> {
+  const code = normalize(raw), own = data.products.find(p => p.code === code);
+  s.code = code; // vanaf nu mag de camera niets meer overnemen
+  endScan();
+  if (own) return openFood(recent(data.entries, data.products, BASE, Infinity).find(f => f.pid === own.id) ?? productFood(own), s.meal);
+  $('view').hidden = false; $('view').innerHTML = `<div class="label hit">${codeSvg(code)}</div>`; $('cf').hidden = true;
+  scanSay('<p>Zoeken in Open Food Facts</p>');
+  const ctl = search$ = new AbortController(), r = await lookup(code, ctl.signal);
+  if (ctl.signal.aborted || sheet !== s) return;
+  search$ = null;
+  if (!r.ok) return scanSay(`<p class="note">${h(r.why)}</p><div class="two"><button class="alt" data-a="hand" data-v="${code}">Zelf invoeren</button><button class="main" data-a="again" data-v="${code}">Probeer opnieuw</button></div>`);
+  const f = r.food;
+  if (!f) return byHand(s.meal, code);
+  const gaps = missing(f);
+  if (gaps.length) return open({ kind: 'form', meal: s.meal, food: f, why: `Open Food Facts mist ${new Intl.ListFormat('nl').format(gaps)}. Neem dit over van het pakje.` });
+  if (impossible(f)) return open({ kind: 'form', meal: s.meal, food: f, why: 'De waarden in Open Food Facts kunnen niet kloppen. Vergelijk ze met het pakje.' });
+  openFood(f, s.meal);
+}
+const byHand = (meal: Meal, code: string): void => open({
+  kind: 'form', meal, food: { unit: 'g', code },
+  why: isStoreCode(code) ? 'Dit is een eigen nummer van de winkel en staat niet in Open Food Facts. Vul de waarden van het etiket in. Bij vers afgewogen producten kan het nummer per pakje verschillen.'
+    : 'Dit product staat niet in Open Food Facts. Vul de waarden van het pakje één keer in, daarna herkent de scanner het.',
+});
 const weightNow = (): number | undefined => [...data.weights].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.kg;
 const gram = (k: string) => $<HTMLInputElement>('g-' + k).value;
 function showSum(): void {
@@ -196,17 +285,31 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
   new: () => { if (sheet?.kind === 'add') open({ kind: 'form', meal: sheet.meal, food: { name: sheet.q.trim(), unit: 'g' } }); },
   pick: b => {
     const f = results[Number(b.dataset.i)];
-    if (f && sheet?.kind === 'add') open({ kind: 'food', food: f, amount: f.lastAmount ?? (f.portion || 100), meal: sheet.meal, edited: false });
+    if (f && sheet?.kind === 'add') openFood(f, sheet.meal);
   },
   entry: b => {
     const e = data.entries.find(x => x.id === b.dataset.id);
-    if (e) open({ kind: 'food', food: entryFood(e, data.products, BASE), amount: e.amount, meal: e.meal, edited: false, old: e });
+    if (e) openFood(entryFood(e, data.products, BASE), e.meal, e, e);
   },
-  amt: b => {
+  step: b => { if (sheet?.kind === 'food') { sheet.n = stepCount(sheet.n || 0, Number(b.dataset.v), isLoose(sheet.list[sheet.at]!)); showCount(); } },
+  pieces: b => { if (sheet?.kind === 'food') { sheet.n = Number(b.dataset.v); showCount(); $('pcs').querySelector<HTMLElement>(`[data-v="${sheet.n}"]`)?.focus(); } },
+  unit: b => {
     if (sheet?.kind !== 'food') return;
-    sheet.amount = Number(b.dataset.v);
-    $<HTMLInputElement>('am').value = toInput(sheet.amount);
-    $('calc').innerHTML = sumView(sheet.food, sheet.amount);
+    const at = Number(b.dataset.i), now = amountOf(sheet);
+    if (at === sheet.at) return;
+    // Naar gram blijft de hoeveelheid gelijk; naar stuks begint bij één.
+    sheet.n = isLoose(sheet.list[at]!) ? Math.round(now) || 100 : 1;
+    sheet.at = at;
+    const top = $('sb').scrollTop;
+    $('sb').innerHTML = foodSheet(sheet.food, sheet, sheet.meal); $('sb').scrollTop = top;
+    $('sb').querySelector<HTMLElement>(`[data-a=unit][data-i="${at}"]`)?.focus();
+  },
+  scan: () => open({ kind: 'scan', meal: sheet?.kind === 'add' ? sheet.meal : mealAt(new Date().getHours()) }),
+  rescan: () => { if (sheet?.kind === 'scan') open({ kind: 'scan', meal: sheet.meal }); },
+  again: b => { if (sheet?.kind === 'scan') void findCode(sheet, b.dataset.v!); },
+  hand: b => { if (sheet?.kind === 'scan') byHand(sheet.meal, b.dataset.v!); },
+  torch: async b => {
+    try { await camera?.torch?.(!light); light = !light; b.textContent = light ? 'Lamp uit' : 'Lamp aan'; b.setAttribute('aria-pressed', String(light)); } catch { b.hidden = true; }
   },
   meal: b => {
     if (sheet?.kind !== 'food') return;
@@ -218,8 +321,9 @@ const ACTIONS: Record<string, (b: HTMLElement) => unknown> = {
   save: async () => {
     if (sheet?.kind !== 'food') return;
     const s = sheet;
-    if (!(s.amount > 0 && s.amount <= 10000)) { $('am').focus(); return toast('Vul een hoeveelheid in tussen 0 en 10.000.'); }
-    const { entry, product } = plan({ ...s, day, products: data.products, now: Date.now() });
+    const amount = amountOf(s), unit = s.list[s.at]!;
+    if (!(amount > 0 && amount <= 10000)) { $(s.n > 0 && !(unit.grams > 0) ? 'pw' : 'am').focus(); return toast(`Vul een hoeveelheid in tussen 0 en 10.000 ${s.food.unit}.`); }
+    const { entry, product } = plan({ ...s, amount, ...(isLoose(unit) ? { n: undefined } : { pn: unit.name }), day, products: data.products, now: Date.now() });
     const changes: Change[] = [{ kind: 'entries', put: entry }];
     if (product) changes.push({ kind: 'products', put: product });
     if (await commitToast(changes, s.old ? 'Aangepast.' : `${s.food.name} toegevoegd.`)) dlg.close();
@@ -281,7 +385,7 @@ document.addEventListener('click', async e => {
 
 const formText = (): FormText => {
   const v = (k: string) => $<HTMLInputElement>('f-' + k).value;
-  return { name: v('name'), brand: v('brand'), unit: v('unit') as Unit, kcal: v('kcal'), p: v('p'), c: v('c'), f: v('f'), portion: v('portion') };
+  return { name: v('name'), brand: v('brand'), unit: v('unit') as Unit, kcal: v('kcal'), p: v('p'), c: v('c'), f: v('f'), portion: v('portion'), pn: v('pn'), code: v('code') };
 };
 async function saveBurn(text: string): Promise<void> {
   const n = readBurn(text);
@@ -293,7 +397,11 @@ $('sb').addEventListener('submit', async e => {
   if (busy) return;
   busy = true;
   try {
-    if (sheet?.kind === 'burn') await saveBurn($<HTMLInputElement>('bi').value);
+    if (sheet?.kind === 'scan') {
+      const code = $<HTMLInputElement>('ci').value.replace(/\s/g, '');
+      if (!validCode(code)) return fail('Dit nummer klopt niet. Typ alle 8, 12 of 13 cijfers over.');
+      void findCode(sheet, code);
+    } else if (sheet?.kind === 'burn') await saveBurn($<HTMLInputElement>('bi').value);
     else if (sheet?.kind === 'weight') {
       const v = kg($<HTMLInputElement>('wk').value);
       if (!(v >= 35 && v <= 300)) return fail('Vul je gewicht in kilo in, tussen 35 en 300.');
@@ -305,9 +413,13 @@ $('sb').addEventListener('submit', async e => {
     }
   } finally { busy = false; }
   if (sheet?.kind !== 'form') return;
-  const { back, food, meal } = sheet, r = readFood(formText(), back ? food as Food : undefined);
+  const { back, food, meal } = sheet, r = readFood(formText(), back || food.src ? food as Food : undefined);
   if (typeof r === 'string') { $('ferr').textContent = r; $('ferr').hidden = false; $('ferr').scrollIntoView({ block: 'center' }); return; }
-  open(back ? { ...back, food: r, edited: true } : { kind: 'food', food: r, amount: r.portion || 100, meal, edited: true });
+  if (!back) return open({ kind: 'food', food: r, meal, edited: true, ...startCount(r) });
+  const was = back.list[back.at]!, count = startCount(r, isLoose(was) ? { amount: back.n } : undefined);
+  if (isLoose(was)) { count.at = count.list.length - 1; count.n = back.n; }
+  else if (!isLoose(count.list[0]!)) { count.at = Math.max(0, count.list.findIndex(p => p.name === was.name)); count.n = back.n; }
+  open({ ...back, food: r, edited: true, ...count });
 });
 $('sb').addEventListener('input', e => {
   const t = e.target as HTMLInputElement;
@@ -320,7 +432,9 @@ $('sb').addEventListener('input', e => {
     else if (k) { Object.assign(d, { [k]: t.value }); if (k === 'target') { d.weeks = 0; showPace(true); } }
     $('ferr').hidden = true;
   }
-  if (sheet?.kind === 'food' && t.id === 'am') { sheet.amount = num(t.value) || 0; $('calc').innerHTML = sumView(sheet.food, sheet.amount); }
+  if (sheet?.kind === 'food' && t.id === 'am') { sheet.n = num(t.value) || 0; showCount(true); }
+  if (sheet?.kind === 'food' && t.id === 'pw') setWeight(num(t.value) || 0);
+  if (sheet?.kind === 'scan') $('ferr').hidden = true;
 });
 $('goals').addEventListener('change', e => {
   const t = e.target as HTMLInputElement;
@@ -332,10 +446,10 @@ $('day').addEventListener('change', e => {
 });
 $('sb').addEventListener('keydown', e => {
   if (e.key === 'Enter' && sheet?.kind === 'wizard' && (e.target as HTMLElement).matches('input')) { e.preventDefault(); $('sf').querySelector<HTMLElement>('.main')?.click(); }
-  if (e.key === 'Enter' && (e.target as Element).id === 'am') $('sf').querySelector<HTMLElement>('.main')?.click();
+  if (e.key === 'Enter' && ['am', 'pw'].includes((e.target as Element).id)) $('sf').querySelector<HTMLElement>('.main')?.click();
   if (e.key === 'Enter' && (e.target as Element).id === 'q') (e.target as HTMLElement).blur();
 });
-dlg.addEventListener('close', () => { sheet = null; });
+dlg.addEventListener('close', () => { endScan(); sheet = null; });
 
 /* Het iOS-toetsenbord schuift over de pagina heen: houd de knop onderaan in beeld. */
 const vv = window.visualViewport;
@@ -348,7 +462,8 @@ async function refresh(): Promise<void> {
   catch { $('day').innerHTML = '<p class="note" style="margin:16px">Je dagboek kan niet worden geopend. Sluit de app helemaal en open hem opnieuw. Gebruik je privémodus? Dan kan de app niets bewaren.</p>'; $('fab').hidden = true; }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) { if (camera) { camera.stop(); camera = null; light = false; } return; }
+  if (sheet?.kind === 'scan' && !sheet.code && !camera && !$('view').hidden) void startCam(sheet);
   if (today() !== lastToday) { if (day === lastToday && !sheet) day = today(); lastToday = today(); }
   void refresh();
 });
