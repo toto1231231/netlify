@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const UIT = join(dirname(fileURLToPath(import.meta.url)), '..', 'mayson-events');
-// Map waarin de site staat. Zet op '' als de site op de hoofdmap van een domein komt.
-const BASIS = '/mayson-events';
+// Map waarin de site staat: leeg op een eigen (sub)domein, '/map' als hij in een submap staat.
+const BASIS = '';
 const DOMEIN = 'https://mayson-events.nl';
 
 const TEL = '+31 6 87344291', TELLINK = 'tel:+31687344291', MAIL = 'info@mayson.events';
