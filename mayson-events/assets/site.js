@@ -23,10 +23,10 @@
     document.documentElement.classList.toggle('label', aan);
     bewaar.zet('label', aan ? '1' : '');
   };
-  const zoekLabel = new MutationObserver(() => {
-    if ($('#nl-badge-frame')) { label(true); zoekLabel.disconnect(); }
-  });
+  const kijkLabel = () => { if ($('#nl-badge-frame')) { label(true); zoekLabel.disconnect(); } };
+  const zoekLabel = new MutationObserver(kijkLabel);
   zoekLabel.observe(document.documentElement, { childList: true, subtree: true });
+  kijkLabel(); // het label kan er al staan voordat dit script draait
   addEventListener('load', () => setTimeout(() => {
     zoekLabel.disconnect();
     label(!!$('#nl-badge-frame'));
