@@ -487,6 +487,15 @@ html:not(.js) .overzicht { display: none; }
   .balk .binnen { min-height: 72px; }
 }
 
+/* Gratis Netlify-label staat rechtsonder: WhatsApp verhuist dan naar de kop, het label krijgt zijn plek in de onderbalk */
+@media (max-width: 820px) {
+  body:has(#nl-badge-frame) .balk .binnen > .balk__app { display: grid; }
+  body:has(#nl-badge-frame) .app { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 201px; min-height: 64px; background: var(--nacht); }
+  body:has(#nl-badge-frame) .app .whats { display: none; }
+  body:has(#nl-badge-frame) .app .offerte { line-height: 1.2; white-space: normal; text-align: center; }
+  body:has(#nl-badge-frame) .app:not(:has(.offerte)) { display: none; }
+}
+
 @media (max-width: 359px) {
   .voet__rijen { grid-template-columns: minmax(0, 1fr); }
 }
