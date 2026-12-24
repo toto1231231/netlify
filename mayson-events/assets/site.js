@@ -17,6 +17,21 @@
     bewaar.zet('feest', feest);
   };
 
+  /* ---- Netlify-label ----
+     Onthoud of het er staat, zodat de kop bij een volgende pagina niet verspringt */
+  const label = (aan) => {
+    document.documentElement.classList.toggle('label', aan);
+    bewaar.zet('label', aan ? '1' : '');
+  };
+  const zoekLabel = new MutationObserver(() => {
+    if ($('#nl-badge-frame')) { label(true); zoekLabel.disconnect(); }
+  });
+  zoekLabel.observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('load', () => setTimeout(() => {
+    zoekLabel.disconnect();
+    label(!!$('#nl-badge-frame'));
+  }, 6000));
+
   /* ---- Menu en balk ---- */
   const balk = $('.balk'), nav = $('.nav'), menuknop = $('.menuknop');
   const smal = matchMedia('(max-width: 1080px)');
@@ -28,7 +43,25 @@
     $$('main, .voet, .app').forEach((e) => { e.inert = open; });
   };
   menuknop.addEventListener('click', () => menu(!nav.classList.contains('open')));
-  nav.addEventListener('click', (e) => { if (e.target.closest('a') && smal.matches) menu(false); });
+  /* Na een keuze blijft het menu gewoon open tot de nieuwe pagina er is. Zou het
+     dichtschuiven, dan bevriest de telefoon het beeld halverwege die beweging. */
+  nav.addEventListener('click', (e) => {
+    const link = e.target.closest('a');
+    if (!link || !smal.matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    $$('a', nav).forEach((a) => a.classList.toggle('gekozen', a === link));
+    nav.classList.add('kiest');
+  });
+  /* Terug met de terugknop: de pagina komt uit het geheugen, dus menu meteen dicht */
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    nav.classList.remove('kiest');
+    $$('.gekozen', nav).forEach((a) => a.classList.remove('gekozen'));
+    if (!nav.classList.contains('open')) return;
+    nav.style.transition = 'none';
+    menu(false);
+    nav.getBoundingClientRect();
+    nav.style.transition = '';
+  });
   smal.addEventListener('change', () => menu(false));
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); menuknop.focus(); }

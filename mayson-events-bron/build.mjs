@@ -198,7 +198,7 @@ ${index ? `<link rel="canonical" href="${DOMEIN}/${pad ? pad + '/' : ''}">` : '<
 <link rel="apple-touch-icon" href="${r}assets/img/apple-icoon.png">
 <link rel="preload" href="${r}assets/fonts/tinos-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${r}assets/site.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('label'))document.documentElement.classList.add('label')}catch{}</script>
 <script src="${r}assets/site.js" defer></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
 </head>
