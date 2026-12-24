@@ -218,7 +218,7 @@ pagina({
   ld: zaakLd,
   body: (r) => `<section class="podium">
 <div class="podium__beeld">
-${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp 1440w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(f.alt)}" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('\n')}
+${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp 1440w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(f.alt)}" draggable="false" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('\n')}
 </div>
 <div class="binnen podium__tekst">
 <p class="welkom">Welkom bij Mayson Events</p>
@@ -228,7 +228,7 @@ ${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src
 ${FEESTEN.map((f, i) => `<label class="lamp" style="--k:${f.k};--i:${i}"><input type="radio" name="feest" value="${f.id}"${i ? '' : ' checked'} data-regel="${esc(f.regel)}" data-knop="${esc(f.knop)}"><span class="lamp__paneel"></span><span class="lamp__naam">${f.naam}</span></label>`).join('\n')}
 </div></fieldset>
 <p class="podium__regel" aria-live="polite">${FEESTEN[0].regel}</p>
-<div class="knoppen"><a class="knop podium__knop" href="offerte-aanvragen/?feest=bruiloft">${FEESTEN[0].knop}</a><a class="knop knop--lijn" href="onze-zaal/">Bekijk de zaal</a></div>
+<div class="knoppen"><a class="knop podium__knop" href="offerte-aanvragen/?feest=bruiloft"><span class="podium__label">${FEESTEN[0].knop}</span></a><a class="knop knop--lijn" href="onze-zaal/">Bekijk de zaal</a></div>
 </div></section>
 
 <section class="vlak licht"><div class="binnen belofte">

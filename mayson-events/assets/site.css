@@ -110,7 +110,18 @@ h3 { font-family: var(--kapitaal); font-weight: 400; font-size: clamp(1.5rem, 2.
   position: absolute; top: 0; right: 0; height: 100%; width: min(56vw, 1100px);
   clip-path: polygon(11% 0, 100% 0, 100% 100%, 0 100%); background: #0f0e09;
 }
-.podium__beeld img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+/* De foto's vormen samen een strook. --x is de plek op die strook (0 = in beeld),
+   --s de schuinte van de naad, --e extra breedte als het vak links recht is (mobiel).
+   Elke foto ligt 2px onder de volgende, zodat er nooit een kier zichtbaar is. */
+.podium__beeld { container-type: size; touch-action: pan-y; }
+.podium__beeld img {
+  --s: 11cqw; --e: 0px; --x: 0;
+  position: absolute; top: 0; left: calc(-1 * var(--e)); max-width: none;
+  width: calc(100cqw + var(--e) + var(--s) + 2px); height: 100%; object-fit: cover; visibility: hidden;
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transform: translateX(calc(var(--x) * (100cqw + var(--e))));
+  user-select: none;
+}
 .podium__beeld img.aan { visibility: visible; }
 .podium__tekst {
   position: relative; min-height: max(100svh, 700px); display: flex; flex-direction: column; justify-content: center;
@@ -139,6 +150,7 @@ h3 { font-family: var(--kapitaal); font-weight: 400; font-size: clamp(1.5rem, 2.
 .lamp__naam { display: block; margin-top: 6px; padding-left: 2px; color: #e6dccb; }
 .lamp input:checked ~ .lamp__naam { color: #fff; font-weight: 600; }
 .lamp input:focus-visible ~ .lamp__naam { outline: 3px solid var(--geel); outline-offset: 2px; }
+.podium__label { display: inline-block; }
 .podium__regel { margin-top: clamp(14px, 2.6svh, 26px); min-height: 3.2em; color: #f1e8d8; }
 .podium .knoppen { margin-top: 14px; }
 
@@ -177,8 +189,8 @@ h3 { font-family: var(--kapitaal); font-weight: 400; font-size: clamp(1.5rem, 2.
 .deel__knop:focus-visible { outline-offset: -5px; }
 .deel.open .deel__knop { pointer-events: none; }
 .deel.open .deel__knop span { opacity: 0; }
-.deel__info { position: absolute; z-index: 4; left: 0; bottom: 0; width: min(620px, 74vw); padding: clamp(22px, 2.6vw, 40px); opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity .2s, visibility .2s, transform .2s; }
-.deel.open .deel__info { opacity: 1; visibility: visible; transform: none; transition: opacity .5s .35s, visibility 0s .35s, transform .7s .35s var(--uit); }
+.deel__info { position: absolute; z-index: 4; left: 0; bottom: 0; width: min(620px, 74vw); padding: clamp(22px, 2.6vw, 40px); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+.deel.open .deel__info { opacity: 1; visibility: visible; transition: opacity .5s .3s, visibility 0s .3s; }
 .deel__info h3 { font-size: clamp(2rem, 3.4vw, 3.2rem); margin-bottom: 10px; }
 .deel__info p { margin-bottom: 12px; }
 .deel__info .knop { margin-top: 8px; }
@@ -380,8 +392,11 @@ details[open]::details-content { height: auto; }
 
 @media (max-width: 820px) {
   .podium__beeld { position: relative; width: 100%; height: 47svh; min-height: 300px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%); }
-  .podium__tekst { min-height: 0; padding-top: 0; margin-top: -48px; padding-bottom: 56px; }
+  .podium__beeld img { --s: 7cqw; --e: 7cqw; }
+  .podium__tekst { min-height: 0; padding-top: 0; margin-top: -48px; padding-bottom: 56px; pointer-events: none; }
   .podium__tekst > * { max-width: none; }
+  /* De titel ligt over de foto; vegen moet daar ook werken */
+  .podium__tekst > :not(.welkom, h1) { pointer-events: auto; }
   .podium h1 { font-size: clamp(3rem, 15.4vw, 6rem); text-shadow: 0 2px 22px rgb(0 0 0 / .55); }
   .welkom { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
   .podium__lead { margin-top: 14px; }

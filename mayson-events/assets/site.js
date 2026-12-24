@@ -34,62 +34,166 @@
     if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); menuknop.focus(); }
   });
 
-  /* ---- Podium: licht uit, licht aan ---- */
+  /* ---- Podium: de foto's schuiven als één strook ----
+     Elke foto in `strook` heeft een plek (heel getal). `cam` is waar we kijken en
+     beweegt als een veer naar `doel`. Een nieuwe keuze verlegt alleen het doel,
+     dus ook halverwege een beweging loopt alles zonder sprong door. */
   const podium = $('.podium');
   const delen = $$('.deel');
-  let beurt = 0;
+  const vak = $('.podium__beeld');
+  const VOLGORDE = Object.keys(LAMPEN);
+  const VEER = 11.5;
+  const fotos = new Map(vak ? $$('img', vak).map((i) => [i.dataset.feest, i]) : []);
+  let strook = new Map([['bruiloft', 0]]);
+  let gekozen = 'bruiloft'; // laatste keuze
+  let huidig = 'bruiloft'; // foto waar de strook naartoe beweegt
+  let cam = 0, doel = 0, snelheid = 0, klok = 0, beurt = 0;
 
-  const vouwOpen = (feest) => delen.forEach((d) => {
-    const open = d.dataset.feest === feest;
+  const tekenStrook = () => fotos.forEach((img, feest) => {
+    const plek = strook.get(feest);
+    const aan = plek !== undefined && Math.abs(plek - cam) < 1.5;
+    img.classList.toggle('aan', aan);
+    if (!aan) return;
+    img.style.setProperty('--x', (plek - cam).toFixed(5));
+    img.style.zIndex = plek + 10;
+  });
+  const rust = () => {
+    klok = cam = doel = snelheid = 0;
+    strook = new Map([[huidig, 0]]);
+    tekenStrook();
+  };
+  const stap = (nu) => {
+    if (!klok) return;
+    const dt = Math.min(.05, Math.max(0, (nu - klok) / 1000));
+    klok = nu;
+    const af = cam - doel, t = (snelheid + VEER * af) * dt, demping = Math.exp(-VEER * dt);
+    cam = doel + (af + t) * demping;
+    snelheid = (snelheid - VEER * t) * demping;
+    // Nooit voorbij de laatste foto, anders wordt de achtergrond zichtbaar
+    const plekken = [...strook.values()], min = Math.min(...plekken), max = Math.max(...plekken);
+    if (cam < min || cam > max) { cam = Math.min(max, Math.max(min, cam)); snelheid = 0; }
+    if (Math.abs(cam - doel) < .0006 && Math.abs(snelheid) < .01) { rust(); return; }
+    tekenStrook();
+    requestAnimationFrame(stap);
+  };
+  const beweeg = () => {
+    if (klok) return;
+    klok = performance.now();
+    requestAnimationFrame(stap);
+  };
+  const schuifNaar = (feest) => {
+    const vooruit = VOLGORDE.indexOf(feest) > VOLGORDE.indexOf(huidig);
+    const inBeeld = new Map([...strook].filter(([, plek]) => Math.abs(plek - cam) < 1));
+    // Leg de foto direct naast wat nu in beeld is; foto's daar voorbij vervallen
+    if (!inBeeld.has(feest)) inBeeld.set(feest, vooruit ? Math.ceil(cam) + 1 : Math.floor(cam) - 1);
+    strook = inBeeld;
+    doel = strook.get(feest);
+    huidig = feest;
+    beweeg();
+  };
+
+  const schuifIn = (el, kant, afstand, opties = {}) => {
+    if (rustig.matches) return;
+    el.beweging?.cancel();
+    el.beweging = el.animate(
+      [{ transform: `translateX(${kant * afstand}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards', ...opties },
+    );
+  };
+
+  const vouwOpen = (feest, kant = 0) => delen.forEach((d) => {
+    const open = d.dataset.feest === feest, info = $('.deel__info', d), img = $('img', d);
     d.classList.toggle('open', open);
     $('.deel__knop', d).setAttribute('aria-expanded', open);
+    if (!open) info.beweging?.cancel();
+    if (!open || !kant || rustig.matches) return;
+    schuifIn(info, kant, 56, { delay: 300, duration: 700 });
+    // Iets vergroot, zodat de foto tijdens het schuiven het vak blijft vullen
+    img.beweging?.cancel();
+    img.beweging = img.animate(
+      [{ transform: `translateX(${kant * 7}%) scale(1.15)` }, { transform: 'none' }],
+      { duration: 1000, easing: 'cubic-bezier(.16,1,.3,1)' },
+    );
   });
 
   async function kies(feest, direct = false) {
     const radio = podium && $(`input[value="${feest}"]`, podium);
     if (!radio) return;
     const mijn = ++beurt;
+    const kant = direct ? 0 : Math.sign(VOLGORDE.indexOf(feest) - VOLGORDE.indexOf(gekozen));
+    gekozen = feest;
     radio.checked = true;
     zetLamp(feest);
-    vouwOpen(feest);
-    $('.podium__regel').textContent = radio.dataset.regel;
-    const knop = $('.podium__knop');
-    knop.textContent = radio.dataset.knop;
-    knop.href = `offerte-aanvragen/?feest=${feest}`;
+    vouwOpen(feest, kant);
+    const regel = $('.podium__regel'), label = $('.podium__label');
+    regel.textContent = radio.dataset.regel;
+    label.textContent = radio.dataset.knop;
+    $('.podium__knop').href = `offerte-aanvragen/?feest=${feest}`;
+    if (kant) {
+      podium.classList.remove('intro');
+      schuifIn(regel, kant, 44);
+      schuifIn(label, kant, 30);
+    }
 
-    const oud = $('.podium__beeld img.aan');
-    const nieuw = $(`.podium__beeld img[data-feest="${feest}"]`);
-    if (oud === nieuw) return;
-    nieuw.loading = 'eager';
-    try { await nieuw.decode(); } catch { /* toon de foto zodra hij er is */ }
-    if (mijn !== beurt) return;
+    const img = fotos.get(feest);
+    img.loading = 'eager';
+    try { await img.decode(); } catch { /* toon de foto zodra hij er is */ }
+    if (mijn !== beurt || feest === huidig) return;
+    if (direct || rustig.matches) { huidig = feest; rust(); } else schuifNaar(feest);
+  }
 
-    $$('.podium__beeld img').forEach((i) => { i.style.zIndex = ''; i.getAnimations().forEach((a) => a.cancel()); });
-    const vorige = $('.podium__beeld img.aan');
-    nieuw.classList.add('aan');
-    nieuw.style.zIndex = 1;
-    const klaar = () => $$('.podium__beeld img').forEach((i) => i.classList.toggle('aan', i === nieuw));
-    if (direct || rustig.matches) return klaar();
-
-    vorige?.animate([{ filter: 'none' }, { filter: 'brightness(.08)' }], { duration: 220, fill: 'forwards' });
-    const val = nieuw.animate([
-      { clipPath: 'polygon(42% 0, 58% 0, 58% 0, 42% 0)', filter: 'brightness(2.4)' },
-      { clipPath: 'polygon(28% 0, 72% 0, 104% 100%, -4% 100%)', filter: 'brightness(1.5)', offset: .5 },
-      { clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)', filter: 'brightness(1)' },
-    ], { duration: 1050, delay: 160, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' });
-    val.finished.then(() => {
-      if (mijn !== beurt) return;
-      klaar();
-      vorige?.getAnimations().forEach((a) => a.cancel());
-    }).catch(() => {});
+  /* ---- Vegen over de foto ---- */
+  if (vak) {
+    let veeg = null;
+    const buur = (kant) => {
+      const feest = VOLGORDE[VOLGORDE.indexOf(gekozen) + kant];
+      return feest && fotos.get(feest).naturalWidth ? feest : null;
+    };
+    vak.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      veeg = { id: e.pointerId, x: e.clientX, dx: 0, v: 0, t: e.timeStamp, volgt: false };
+    });
+    vak.addEventListener('pointermove', (e) => {
+      if (!veeg || e.pointerId !== veeg.id) return;
+      const dx = e.clientX - veeg.x, dt = Math.max(1, e.timeStamp - veeg.t);
+      veeg.v = .6 * ((dx - veeg.dx) / dt) + .4 * veeg.v;
+      veeg.dx = dx;
+      veeg.t = e.timeStamp;
+      if (!veeg.volgt) {
+        // Loopt er nog een beweging, dan telt alleen de veegrichting bij het loslaten
+        if (Math.abs(dx) < 8 || klok || gekozen !== huidig || rustig.matches) return;
+        podium.classList.remove('intro');
+        veeg.volgt = true;
+        veeg.x = e.clientX;
+        veeg.dx = 0;
+        vak.setPointerCapture(e.pointerId);
+        for (const kant of [-1, 1]) if (buur(kant)) strook.set(buur(kant), kant);
+      }
+      const plekken = [...strook.values()];
+      cam = Math.min(Math.max(...plekken), Math.max(Math.min(...plekken), -veeg.dx / vak.clientWidth));
+      tekenStrook();
+    });
+    const los = (e) => {
+      if (!veeg || e.pointerId !== veeg.id) return;
+      const { dx, v, volgt } = veeg;
+      veeg = null;
+      const ver = Math.abs(dx) > vak.clientWidth * .22;
+      const snel = Math.abs(v) > .35 && Math.abs(dx) > 16;
+      const terug = Math.abs(v) > .2 && Math.sign(v) !== Math.sign(dx);
+      if (volgt) {
+        snelheid = -v * 1000 / vak.clientWidth;
+        beweeg();
+      }
+      const naar = e.type === 'pointerup' && (ver || snel) && !terug && buur(-Math.sign(dx));
+      if (naar) kies(naar);
+    };
+    vak.addEventListener('pointerup', los);
+    vak.addEventListener('pointercancel', los);
   }
 
   const bekend = bewaar.lees('feest');
   if (podium) {
-    podium.addEventListener('change', (e) => {
-      podium.classList.remove('intro');
-      kies(e.target.value);
-    });
+    podium.addEventListener('change', (e) => kies(e.target.value));
     if (bekend && LAMPEN[bekend]) kies(bekend, true); else vouwOpen('bruiloft');
     if (!bewaar.lees('intro')) { podium.classList.add('intro'); bewaar.zet('intro', '1'); }
     // De andere foto's alvast klaarzetten, zodat wisselen direct werkt
