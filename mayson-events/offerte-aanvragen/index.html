@@ -33,18 +33,19 @@
 <a href="../faq/">FAQ</a>
 <a href="../contact/">Contact</a>
 <a class="knop" href="../offerte-aanvragen/" aria-current="page">Offerte aanvragen</a>
-</nav></div></header>
+</nav>
+<a class="balk__app" href="https://wa.me/31687344291?text=Hallo%20Mayson%20Events%2C%20ik%20heb%20een%20vraag%20over%20het%20huren%20van%20de%20zaal." aria-label="Stuur ons een WhatsApp-bericht" title="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c0 3.5 2.9 6.4 6.4 6.4l.8-1.7-2-1.1-1 .9a5 5 0 0 1-2.3-2.3l.9-1-1.1-2z"/></svg></a></div></header>
 <main id="inhoud">
 <section class="kop">
 
 <div class="binnen"><h1>Offerte aanvragen</h1><p>Vrijblijvend. We bellen je persoonlijk en/of sturen een offerte op maat.</p></div></section>
-<section class="vlak licht"><div class="binnen">
+<section class="vlak vlak--kort licht"><div class="binnen aanvraag">
 <form class="formulier offerteform" name="offerte" method="POST" action="/bedankt/" data-netlify="true" netlify-honeypot="bot-veld">
 <input type="hidden" name="form-name" value="offerte"><p class="honing" aria-hidden="true"><label>Niet invullen <input name="bot-veld" tabindex="-1" autocomplete="off"></label></p>
 <ol class="voortgang"><li>Je feest</li><li>Je wensen</li><li>Je gegevens</li></ol>
 
 <div class="blad"><h2 tabindex="-1">Vertel over je feest</h2>
-<fieldset><legend class="veldnaam">Soort evenement</legend><div class="keuzes"><label class="keuze"><input type="radio" name="evenement" value="Bruiloft" required data-feest="bruiloft"><span>Bruiloft</span></label><label class="keuze"><input type="radio" name="evenement" value="Verloving" required data-feest="verloving"><span>Verloving</span></label><label class="keuze"><input type="radio" name="evenement" value="Kinderfeest" required data-feest="kinderfeest"><span>Kinderfeest</span></label><label class="keuze"><input type="radio" name="evenement" value="Babyshower" required data-feest="babyshower"><span>Babyshower</span></label><label class="keuze"><input type="radio" name="evenement" value="Verjaardag" required data-feest="verjaardag"><span>Verjaardag</span></label><label class="keuze"><input type="radio" name="evenement" value="Bedrijfsfeest" required data-feest="bedrijfsfeest"><span>Bedrijfsfeest</span></label><label class="keuze"><input type="radio" name="evenement" value="Anders" required ><span>Anders</span></label></div></fieldset>
+<fieldset><legend class="veldnaam">Soort evenement</legend><div class="keuzes"><label class="keuze"><input type="radio" name="evenement" value="Bruiloft" required data-feest="bruiloft" data-foto="zilver"><span>Bruiloft</span></label><label class="keuze"><input type="radio" name="evenement" value="Verloving" required data-feest="verloving" data-foto="bride"><span>Verloving</span></label><label class="keuze"><input type="radio" name="evenement" value="Kinderfeest" required data-feest="kinderfeest" data-foto="kids"><span>Kinderfeest</span></label><label class="keuze"><input type="radio" name="evenement" value="Babyshower" required data-feest="babyshower" data-foto="baby"><span>Babyshower</span></label><label class="keuze"><input type="radio" name="evenement" value="Verjaardag" required data-feest="verjaardag" data-foto="goud"><span>Verjaardag</span></label><label class="keuze"><input type="radio" name="evenement" value="Bedrijfsfeest" required data-feest="bedrijfsfeest" data-foto="bar"><span>Bedrijfsfeest</span></label><label class="keuze"><input type="radio" name="evenement" value="Anders" required ><span>Anders</span></label></div></fieldset>
 <label class="veld" id="anders"><span>Wat ga je vieren?</span><input name="evenement-anders" maxlength="120"></label>
 <div class="velden">
 <label class="veld"><span>Datum</span><input type="date" name="datum" required></label>
@@ -72,7 +73,11 @@
 <p class="melding" role="alert" hidden>Je bericht is niet verstuurd. Controleer je internetverbinding en probeer het opnieuw, of bel +31 6 87344291.</p>
 <div class="knoppen"><button class="knop" type="submit">Offerte aanvragen</button><button class="knop knop--lijn stapknop" type="button" data-terug>Terug</button></div>
 <p class="hint" style="margin-top:20px">We gebruiken je gegevens om je aanvraag te verwerken. Lees de <a href="../privacyverklaring/">privacyverklaring</a>.</p></div>
-</form></div></section>
+</form>
+<aside class="overzicht" aria-label="Jouw aanvraag tot nu toe">
+<img src="../assets/img/zaal-breed.webp" width="1440" height="1190" alt="">
+<h2>Jouw aanvraag</h2><p class="overzicht__leeg">Wat je invult, zie je hier terug.</p><dl></dl></aside>
+</div></section>
 </main>
 <footer class="voet"><div class="binnen">
 <div class="brief"><h2>Schrijf je in voor onze nieuwsbrief</h2>
@@ -88,6 +93,6 @@
 </div>
 <p class="voet__onder"><span>© 2026 Mayson Events</span></p>
 </div></footer>
-<div class="app"><a class="knop whats" href="https://wa.me/31687344291?text=Hallo%20Mayson%20Events%2C%20ik%20heb%20een%20vraag%20over%20het%20huren%20van%20de%20zaal."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c0 3.5 2.9 6.4 6.4 6.4l.8-1.7-2-1.1-1 .9a5 5 0 0 1-2.3-2.3l.9-1-1.1-2z"/></svg>WhatsApp</a></div>
+<nav class="app" aria-label="Direct contact"><a class="knop whats" href="https://wa.me/31687344291?text=Hallo%20Mayson%20Events%2C%20ik%20heb%20een%20vraag%20over%20het%20huren%20van%20de%20zaal."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c0 3.5 2.9 6.4 6.4 6.4l.8-1.7-2-1.1-1 .9a5 5 0 0 1-2.3-2.3l.9-1-1.1-2z"/></svg>WhatsApp</a></nav>
 </body>
 </html>

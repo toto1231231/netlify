@@ -219,7 +219,7 @@
     balk.classList.toggle('vast', scrollY > 40);
     if (!foto) return;
     const v = foto.getBoundingClientRect();
-    const p = rustig.matches ? 1 : Math.min(1, Math.max(0, (innerHeight - v.top) / (innerHeight * .85)));
+    const p = rustig.matches ? 1 : Math.min(1, Math.max(0, (innerHeight - v.top) / (innerHeight * .6)));
     foto.style.setProperty('--p', p.toFixed(4));
   };
   const plan = () => { if (!gepland) { gepland = true; requestAnimationFrame(teken); } };
@@ -231,9 +231,11 @@
   const form = $('.offerteform');
   if (form) {
     const bladen = $$('.blad', form), stappen = $$('.voortgang li', form);
+    const overzicht = $('.overzicht'), overzichtFoto = $('img', overzicht);
     let nu = 0;
     const toon = (n, focus = true) => {
       nu = n;
+      overzicht.classList.toggle('klaar', n === bladen.length - 1);
       bladen.forEach((b, i) => { b.hidden = i !== n; });
       stappen.forEach((s, i) => {
         s.classList.toggle('aan', i <= n);
@@ -274,6 +276,34 @@
       if (e.target.name === 'alcohol' || e.target.value === 'Beveiliging') alcohol();
     });
 
+    /* Overzicht naast het formulier: leest mee met wat er is ingevuld */
+    const gekozenIn = (naam) => $$(`input[name="${naam}"]:checked`, form).map((i) => i.value).join(', ');
+    const leesMee = () => {
+      const w = $('input[name="evenement"]:checked', form);
+      const dag = form.datum.value && new Date(`${form.datum.value}T12:00`);
+      const pakketKeuze = form.pakket.selectedIndex ? form.pakket.value : '';
+      const regels = [
+        ['Feest', w?.value === 'Anders' ? $('input', anders).value || 'Anders' : w?.value],
+        ['Datum', dag && !Number.isNaN(+dag) && dag.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
+        ['Gasten', form.gasten.value],
+        ['Tijd', form.tijden.value],
+        ['Op- en afbouw', gekozenIn('opbouw-afbouw')],
+        ['Pakket', pakketKeuze],
+        ['Alcohol', gekozenIn('alcohol')],
+        ["Extra's", [gekozenIn('opties[]'), gekozenIn('live-entertainment[]')].filter(Boolean).join(', ')],
+      ].filter(([, v]) => v);
+      $('dl', overzicht).replaceChildren(...regels.map(([k, v]) => {
+        const rij = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = k; dd.textContent = v; rij.append(dt, dd);
+        return rij;
+      }));
+      $('.overzicht__leeg', overzicht).hidden = regels.length > 0;
+      const naam = w?.dataset.foto ? `${w.dataset.foto}-720` : 'zaal-breed';
+      if (!overzichtFoto.src.endsWith(`/${naam}.webp`)) overzichtFoto.src = `../assets/img/${naam}.webp`;
+    };
+    form.addEventListener('input', leesMee);
+    form.addEventListener('change', leesMee);
+
     const vraag = new URLSearchParams(location.search);
     const feest = vraag.get('feest'), pakket = vraag.get('pakket');
     const keuze = LAMPEN[feest] && $(`input[data-feest="${feest}"]`, form);
@@ -285,6 +315,7 @@
     const d = new Date();
     form.datum.min = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     soort();
+    leesMee();
     toon(0, false);
   }
 

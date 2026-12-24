@@ -53,29 +53,30 @@ const FEESTEN = [
 ];
 
 const PAKKETTEN = [
-  { id: 'kids', naam: 'Kids Party Experience', uren: 6, tekst: 'Complete kinderexperience voor verjaardagen en schoolfeesten',
+  { id: 'kids', naam: 'Kids Party Experience', uren: 6, tekst: 'Complete kinderexperience voor verjaardagen en schoolfeesten', kern: ['Candy Crew Food & Fun, met personeel', 'Professionele schminkservice', '360 Booth experience', 'Eindschoonmaak inbegrepen'],
     punten: ['Zaalhuur: 6 uur', 'Candy Crew Food & Fun', 'Professionele schminkservice', 'Personeel voor food & fun', '360 Booth experience', 'Luxe sfeerverlichting', 'Napoleonstoelen en tafels', 'Eindschoonmaak inbegrepen'] },
-  { id: 'silver', naam: 'Silver Package', uren: 8, tekst: 'Luxe all-in package voor bruiloften en bedrijfsfeesten',
+  { id: 'silver', naam: 'Silver Package', uren: 8, tekst: 'Luxe all-in package voor bruiloften en bedrijfsfeesten', kern: ['Fotobooth: 4 uur', 'Professionele begeleiding', 'Gepersonaliseerd Snapchat-filter', 'Eindschoonmaak inbegrepen'],
     punten: ['Zaalhuur: 8 uur', 'Fotobooth: 4 uur', 'Napoleonstoelen en tafels', 'Luxe sfeerverlichting', 'Gepersonaliseerd Snapchat-filter', 'Professionele begeleiding', 'Eindschoonmaak inbegrepen'] },
-  { id: 'golden', naam: 'Golden Experience', uren: 10, tekst: 'Ultieme no-stress experience voor onvergetelijke momenten',
+  { id: 'golden', naam: 'Golden Experience', uren: 10, tekst: 'Ultieme no-stress experience voor onvergetelijke momenten', kern: ['Fotobooth: onbeperkt gebruik', 'Dj-service (set van 2 tot 3 uur)', 'Luxe ballonnenboog en banner', 'Extra 2 uur opbouwtijd'],
     punten: ['Zaalhuur: 10 uur', 'Fotobooth: onbeperkt gebruik', 'Napoleonstoelen en tafels', 'Gepersonaliseerde banner', 'Luxe ballonnenboog', 'Dj-service (set van 2 tot 3 uur)', 'Luxe sfeerverlichting', 'Gepersonaliseerd Snapchat-filter', 'Welkomstbord op maat', 'Extra 2 uur opbouwtijd', 'Eindschoonmaak inbegrepen'] },
 ];
 
+// \u00ad = plek waar een lang woord op telefoon mag afbreken
 const VERGELIJK = [
   ['Zaalhuur', '6 uur', '8 uur', '10 uur'],
-  ['Extra opbouwtijd', '', '', '2 uur'],
-  ['Fotobooth', '', '4 uur', 'Onbeperkt'],
+  ['Extra opbouw\u00adtijd', '', '', '2 uur'],
+  ['Fotobooth', '', '4 uur', 'Onbe\u00adperkt'],
   ['360 Booth experience', 'Ja', '', ''],
-  ['Napoleonstoelen en tafels', 'Ja', 'Ja', 'Ja'],
-  ['Luxe sfeerverlichting', 'Ja', 'Ja', 'Ja'],
-  ['Eindschoonmaak', 'Ja', 'Ja', 'Ja'],
+  ['Napoleon\u00adstoelen en tafels', 'Ja', 'Ja', 'Ja'],
+  ['Luxe sfeer\u00adverlichting', 'Ja', 'Ja', 'Ja'],
+  ['Eind\u00adschoonmaak', 'Ja', 'Ja', 'Ja'],
   ['Candy Crew Food & Fun, met personeel', 'Ja', '', ''],
-  ['Professionele schminkservice', 'Ja', '', ''],
-  ['Professionele begeleiding', '', 'Ja', ''],
-  ['Gepersonaliseerd Snapchat-filter', '', 'Ja', 'Ja'],
+  ['Professio\u00adnele schmink\u00adservice', 'Ja', '', ''],
+  ['Professio\u00adnele begeleiding', '', 'Ja', ''],
+  ['Geperso\u00adnaliseerd Snapchat-filter', '', 'Ja', 'Ja'],
   ['Dj-service', '', '', 'Set van 2 tot 3 uur'],
-  ['Luxe ballonnenboog', '', '', 'Ja'],
-  ['Banner en welkomstbord op maat', '', '', 'Ja'],
+  ['Luxe ballonnen\u00adboog', '', '', 'Ja'],
+  ['Banner en welkomst\u00adbord op maat', '', '', 'Ja'],
 ];
 
 const STAPPEN = [
@@ -114,12 +115,12 @@ const stappen = () => `<ol class="stappen" data-licht>
 ${STAPPEN.map(([t, p], i) => `<li class="stap" style="--i:${i}"><span class="stap__lamp"></span><h3>${t}</h3><p>${p}</p></li>`).join('\n')}
 </ol>`;
 
-const pakketten = (r) => PAKKETTEN.map((p) => `<article class="pakket" id="${p.id}">
+const pakketten = (r, kort = false) => PAKKETTEN.map((p) => `<article class="pakket" id="${p.id}">
 <div class="duur" data-licht><span class="duur__spoor"><span class="duur__buis" style="--uren:${p.uren}"></span></span><strong>${p.uren} uur</strong></div>
 <div class="pakket__inhoud">
 <div><h3>${p.naam}</h3><p class="zacht">${p.tekst}</p></div>
-<ul class="punten">${p.punten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-<a class="knop" href="${r}offerte-aanvragen/?pakket=${p.id}">Offerte aanvragen<span class="verborgen"> voor ${p.naam}</span></a>
+<ul class="punten">${(kort ? p.kern : p.punten).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+<div class="pakket__acties"><a class="knop" href="${r}offerte-aanvragen/?pakket=${p.id}">Offerte aanvragen<span class="verborgen"> voor ${p.naam}</span></a>${kort ? `<a href="${r}pakketten/#${p.id}">Alles in dit pakket<span class="verborgen">: ${p.naam}</span></a>` : ''}</div>
 </div></article>`).join('\n');
 
 const actie = (r) => `<section class="actie"><div class="binnen">
@@ -130,9 +131,9 @@ const actie = (r) => `<section class="actie"><div class="binnen">
 </div></section>`;
 
 const slot = (r) => `<section class="slot vlak"><div class="binnen">
-<h2>Maak van jouw feest een onvergetelijke ervaring</h2>
-<div><p>Van sfeervolle zaal tot luxe decoratie en professionele begeleiding: wij maken jouw evenement helemaal compleet.</p>
-<div class="knoppen"><a class="knop" href="${r}offerte-aanvragen/">Offerte aanvragen</a><a class="knop knop--lijn" href="${TELLINK}">Bel ${TEL}</a></div></div>
+<div><h2>Vertel ons wat je gaat vieren</h2><p class="lees">Van sfeervolle zaal tot luxe decoratie en professionele begeleiding: wij maken jouw evenement helemaal compleet. Kies je feest en begin je aanvraag.</p></div>
+<div><ul class="lampen__rij">${FEESTEN.map((f) => `<li><a class="lamp" style="--k:${f.k}" href="${r}offerte-aanvragen/?feest=${f.id}"><span class="lamp__paneel"></span><span class="lamp__naam">${f.naam}</span></a></li>`).join('')}</ul>
+<p class="slot__bel">Liever eerst overleggen? Bel <a href="${TELLINK}">${TEL}</a> of <a href="${WA}">stuur een appje</a>.</p></div>
 </div></section>`;
 
 const melding = `<p class="melding" role="alert" hidden>Je bericht is niet verstuurd. Controleer je internetverbinding en probeer het opnieuw, of bel ${TEL}.</p>`;
@@ -185,12 +186,13 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
 <nav class="nav" id="menu" aria-label="Hoofdmenu">
 ${NAV.map(([p, n]) => `<a href="${r}${p}/"${p === pad ? ' aria-current="page"' : ''}>${n}</a>`).join('\n')}
 <a class="knop" href="${r}offerte-aanvragen/"${pad === 'offerte-aanvragen' ? ' aria-current="page"' : ''}>Offerte aanvragen</a>
-</nav></div></header>
+</nav>
+<a class="balk__app" href="${WA}" aria-label="Stuur ons een WhatsApp-bericht" title="WhatsApp">${waIcoon}</a></div></header>
 <main id="inhoud">
 ${body(r)}
 </main>
 ${voet(r)}
-<div class="app">${pad === 'offerte-aanvragen' ? '' : `<a class="knop offerte" href="${r}offerte-aanvragen/">Offerte</a>`}<a class="knop whats" href="${WA}">${waIcoon}WhatsApp</a></div>
+<nav class="app" aria-label="Direct contact">${pad === 'offerte-aanvragen' ? '' : `<a class="knop offerte" href="${r}offerte-aanvragen/">Offerte aanvragen</a>`}<a class="knop whats" href="${WA}">${waIcoon}WhatsApp</a></nav>
 </body>
 </html>
 `;
@@ -231,7 +233,7 @@ ${FEESTEN.map((f, i) => `<label class="lamp" style="--k:${f.k};--i:${i}"><input 
 <div class="knoppen"><a class="knop podium__knop" href="offerte-aanvragen/?feest=bruiloft"><span class="podium__label">${FEESTEN[0].knop}</span></a><a class="knop knop--lijn" href="onze-zaal/">Bekijk de zaal</a></div>
 </div></section>
 
-<section class="vlak licht"><div class="binnen belofte">
+<section class="licht"><div class="binnen belofte">
 <p class="belofte__groot">In Almere Poort creëren we een stijlvolle en moderne setting voor jouw evenement. Met persoonlijke aandacht en flexibiliteit zorgen wij dat jouw feest precies wordt zoals jij het voor ogen hebt.</p>
 <div><p>Met overzichtelijke pakketten en persoonlijke begeleiding ben je verzekerd van een geslaagd evenement zonder zorgen. Wij staan altijd klaar om je snel en professioneel te helpen.</p></div>
 </div></section>
@@ -260,7 +262,7 @@ ${FEESTEN.map((f, i) => `<article class="deel${i ? '' : ' open'}" data-feest="${
 
 <section class="vlak donker" id="pakketten"><div class="binnen">
 <div class="pakketkop"><h2>Voor elk feest een passend pakket</h2><p class="zacht">Hoe langer de lamp, hoe langer je feest. Liever alleen de zaal? Dan kies je zelf <a href="services/">welke services</a> je toevoegt.</p></div>
-${pakketten(r)}
+${pakketten(r, true)}
 </div></section>
 
 ${actie(r)}
@@ -304,14 +306,14 @@ ${slot(r)}`,
 });
 
 /* ---------------- Pakketten ---------------- */
-const cel = (x) => (x ? `<td>${x}</td>` : '<td class="nee">Niet inbegrepen</td>');
+const cel = (x) => (x ? `<td><span class="sein aan"></span>${x}</td>` : '<td><span class="sein"></span><span class="verborgen">Niet inbegrepen</span></td>');
 pagina({
   pad: 'pakketten', titel: 'Feestpakketten in Almere: Kids, Silver en Golden | Mayson Events',
   oms: 'Vergelijk de feestpakketten van Mayson Events in Almere: Kids Party Experience, Silver Package en Golden Experience. Compleet verzorgd, van 6 tot 10 uur.',
   body: (r) => `${kop(r, { h1: 'Pakketten', p: 'Compleet verzorgd voor elk type feest. Hoe langer de lamp, hoe langer je de zaal hebt.' })}
-<section class="donker" style="padding-block:clamp(56px,7vw,100px) var(--ruim)"><div class="binnen">${pakketten(r)}</div></section>
+<section class="donker aansluitend"><div class="binnen"><h2 class="verborgen">De drie pakketten</h2>${pakketten(r)}</div></section>
 <section class="vlak licht"><div class="binnen"><h2 id="vergelijk">Naast elkaar gelegd</h2><div class="tabel" tabindex="0" role="region" aria-labelledby="vergelijk"><table aria-labelledby="vergelijk">
-<thead><tr><th scope="col"><span class="verborgen">Onderdeel</span></th>${PAKKETTEN.map((p) => `<th scope="col">${p.naam}</th>`).join('')}</tr></thead>
+<thead><tr><th scope="col"><span class="verborgen">Onderdeel</span></th>${['Kids Party', 'Silver', 'Golden'].map((n) => `<th scope="col">${n}</th>`).join('')}</tr></thead>
 <tbody>${VERGELIJK.map(([n, ...c]) => `<tr><th scope="row">${esc(n)}</th>${c.map(cel).join('')}</tr>`).join('\n')}</tbody></table></div></div></section>
 ${actie(r)}
 ${slot(r)}`,
@@ -321,9 +323,9 @@ ${slot(r)}`,
 pagina({
   pad: 'services', titel: 'Services bij je feestzaal in Almere | Mayson Events',
   oms: 'Bepaal zelf welke extra\'s je toevoegt aan je zaalhuur in Almere: catering, dj-booth, fotobooth, 360° booth, fotograaf, decoratie, entertainment en beveiliging.',
-  body: (r) => `${kop(r, { h1: 'Services', p: 'Je bepaalt volledig zelf welke extra\'s je wilt toevoegen. Alleen de eerste lijst zit er altijd bij.', f: 'bar', alt: FEESTEN[5].alt, pos: '55% 60%' })}
-<section class="vlak licht"><div class="binnen tweeluik"><h2>Inbegrepen services</h2>
-<ul class="punten" style="font-size:1.2rem"><li>Keuken</li><li>Bar</li><li>Meubilair</li><li>Luxe LED-verlichting</li><li>Professionele begeleiding</li></ul></div></section>
+  body: (r) => `${kop(r, { h1: 'Services', p: 'Je bepaalt volledig zelf welke extra\'s je wilt toevoegen. De basis is altijd inbegrepen.', f: 'bar', alt: FEESTEN[5].alt, pos: '55% 60%' })}
+<section class="vlak vlak--kort licht"><div class="binnen"><h2>Inbegrepen services</h2>
+<ul class="punten punten--rij"><li>Keuken</li><li>Bar</li><li>Meubilair</li><li>Luxe LED-verlichting</li><li>Professionele begeleiding</li></ul></div></section>
 <section class="vlak donker"><div class="binnen tweeluik"><div><h2>Optionele services</h2><p class="lees">Vink in je aanvraag aan wat je wilt, dan nemen we het mee in de offerte.</p>
 <div class="knoppen" style="margin-top:28px"><a class="knop" href="../offerte-aanvragen/">Stel je aanvraag samen</a></div></div>
 <dl class="lijst">
@@ -344,7 +346,7 @@ pagina({
   pad: 'onze-werkwijze', titel: 'Zo boek je onze feestzaal in Almere | Mayson Events',
   oms: 'In vier stappen boek je de feestzaal van Mayson Events in Almere: offerte aanvragen, bespreken, contract en aanbetaling, en je datum staat vast.',
   body: (r) => `${kop(r, { h1: 'Onze werkwijze', p: 'Van je eerste aanvraag tot een vaste datum, in vier stappen.' })}
-<section class="donker" style="padding-block:clamp(20px,3vw,40px) var(--ruim)"><div class="binnen"><h2 class="verborgen">Stappenplan</h2>${stappen()}
+<section class="donker aansluitend"><div class="binnen"><h2 class="verborgen">Stappenplan</h2>${stappen()}
 <div class="knoppen" style="margin-top:56px"><a class="knop" href="../offerte-aanvragen/">Begin bij stap 1</a></div></div></section>
 <section class="vlak licht"><div class="binnen vragen"><h2>Over geld en afspraken</h2><div>${vragenlijst([FAQ[11], FAQ[5], ['Kan ik mijn datum nog wijzigen?', 'Je mag eenmalig kosteloos de datum wijzigen, op basis van beschikbaarheid. Als de nieuwe datum niet beschikbaar is, gelden de <a href="../annuleringsvoorwaarden/">annuleringsvoorwaarden</a>.']])}</div></div></section>
 ${slot(r)}`,
@@ -359,13 +361,13 @@ pagina({
   pad: 'offerte-aanvragen', titel: 'Offerte aanvragen voor je feestzaal in Almere | Mayson Events',
   oms: 'Vraag vrijblijvend een offerte aan voor de feestzaal van Mayson Events in Almere. We bellen je persoonlijk en/of sturen een offerte op maat.',
   body: () => `${kop('../', { h1: 'Offerte aanvragen', p: 'Vrijblijvend. We bellen je persoonlijk en/of sturen een offerte op maat.' })}
-<section class="vlak licht"><div class="binnen">
+<section class="vlak vlak--kort licht"><div class="binnen aanvraag">
 <form class="formulier offerteform" name="offerte" method="POST" action="${BASIS}/bedankt/" data-netlify="true" netlify-honeypot="bot-veld">
 <input type="hidden" name="form-name" value="offerte">${honing}
 <ol class="voortgang"><li>Je feest</li><li>Je wensen</li><li>Je gegevens</li></ol>
 
 <div class="blad"><h2 tabindex="-1">Vertel over je feest</h2>
-<fieldset><legend class="veldnaam">Soort evenement</legend>${keuzes('radio', 'evenement', [...FEESTEN.map((f) => [f.naam, `data-feest="${f.id}"`]), 'Anders'], true)}</fieldset>
+<fieldset><legend class="veldnaam">Soort evenement</legend>${keuzes('radio', 'evenement', [...FEESTEN.map((f) => [f.naam, `data-feest="${f.id}" data-foto="${f.foto}"`]), 'Anders'], true)}</fieldset>
 <label class="veld" id="anders"><span>Wat ga je vieren?</span><input name="evenement-anders" maxlength="120"></label>
 <div class="velden">
 <label class="veld"><span>Datum</span><input type="date" name="datum" required></label>
@@ -393,7 +395,11 @@ pagina({
 ${melding}
 <div class="knoppen"><button class="knop" type="submit">Offerte aanvragen</button><button class="knop knop--lijn stapknop" type="button" data-terug>Terug</button></div>
 <p class="hint" style="margin-top:20px">We gebruiken je gegevens om je aanvraag te verwerken. Lees de <a href="../privacyverklaring/">privacyverklaring</a>.</p></div>
-</form></div></section>`,
+</form>
+<aside class="overzicht" aria-label="Jouw aanvraag tot nu toe">
+<img src="../assets/img/zaal-breed.webp" width="1440" height="1190" alt="">
+<h2>Jouw aanvraag</h2><p class="overzicht__leeg">Wat je invult, zie je hier terug.</p><dl></dl></aside>
+</div></section>`,
 });
 
 /* ---------------- FAQ ---------------- */
@@ -411,7 +417,7 @@ pagina({
   pad: 'contact', titel: 'Contact | Feestzaal Mayson Events in Almere', ld: zaakLd,
   oms: `Vragen over onze feestzaal in Almere, pakketten of beschikbaarheid? Bel of app ${TEL}, mail ${MAIL} of vul het formulier in.`,
   body: (r) => `${kop(r, { h1: 'Klaar om je feest te plannen?', p: 'Heb je vragen over onze zaal, pakketten of beschikbaarheid? Vul het formulier in of bel ons direct.' })}
-<section class="vlak licht"><div class="binnen tweeluik">
+<section class="vlak vlak--kort licht"><div class="binnen tweeluik tweeluik--klein">
 <div><h2>Neem contact op</h2><dl class="lijst">
 <div><dt>Telefoon</dt><dd><a href="${TELLINK}">${TEL}</a></dd></div>
 <div><dt>WhatsApp</dt><dd><a href="${WA}">Stuur ons een appje</a></dd></div>
