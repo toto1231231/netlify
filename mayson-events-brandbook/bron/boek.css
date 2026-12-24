@@ -1,5 +1,5 @@
-@font-face { font-family: Tinos; src: url(tinos-latin-400-normal.woff2); }
-@font-face { font-family: "Pinyon Script"; src: url(pinyon-script-latin-400-normal.woff2); }
+@font-face { font-family: Tinos; src: url(../../mayson-events/assets/fonts/tinos-latin-400-normal.woff2); }
+@font-face { font-family: "Pinyon Script"; src: url(../../mayson-events/assets/fonts/pinyon-script-latin-400-normal.woff2); }
 @font-face { font-family: "Hanken Grotesk"; src: url(../../mayson-events/assets/fonts/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; }
 @page { size: 1600px 900px; margin: 0; }
 :root { --nacht: #1a1811; --olijf: #222016; --goud: #a48244; --geel: #edbc61; --brons: #70582d; --creme: #faf0df; --zand: #cdbfaa; --schuin: polygon(12% 0, 100% 0, 88% 100%, 0 100%); }
