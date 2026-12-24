@@ -21,8 +21,7 @@ const FOTOS = {
   baby: [1440, 1920, 'De zaal in zachtroze voor een babyshower, met roze ledpanelen, bloemen en een zoete tafel'],
   goud: [1440, 1400, 'Verjaardagsdiner aan een lange tafel met kaarsen, voor een gouden gordijn en ballonnen'],
   roze: [976, 976, 'Lange tafels met roze stoelen, kandelaars en een ballonnenslinger'],
-  drie: [1080, 1350, 'Kinderfeest met een lichtgevend cijfer drie, rode en blauwe ballonnen en een Spider-Man-achterwand'],
-  ohbaby: [1440, 1800, 'Grote lichtletters met de tekst oh baby, tussen roze en zachtgele ballonnen'],
+  spiderman: [1080, 1080, 'Kinderfeest met een Spider-Man-achterwand, een boog van rode en blauwe ballonnen en een lichtgevend cijfer drie'],
   v35: [1440, 1800, 'Lichtgevend cijfer 35 naast een verjaardagstaart, in roze en paars licht'],
   rood: [1080, 1350, 'Lange gedekte tafels met kaarsen, de hele zaal in rood licht'],
   paars: [1080, 1350, 'Ronde gedekte tafels en een ballonnenwand, de hele zaal in paars licht'],
@@ -34,8 +33,7 @@ const FOTOS = {
   cocktails: [1440, 1800, 'Ronde toren met rode en oranje cocktails, munt en ananas'],
   fotobooth: [1440, 1800, 'Fotobooth met verlichte rand, op een rode loper tussen gouden paaltjes'],
   poffertjes: [1440, 1800, 'Bordjes poffertjes met poedersuiker'],
-  boog: [1440, 1800, 'Kinderfeest met een boog van roze ballonnen en strikjes op witte zuilen'],
-  vblauw: [1440, 1800, 'Donkerblauwe verjaardagsslinger boven twee taarten op witte zuilen'],
+  vblauw: [1440, 1917, 'Donkerblauwe verjaardagsslinger boven twee taarten op witte zuilen'],
 };
 
 const FEESTEN = [
@@ -49,17 +47,17 @@ const FEESTEN = [
     knop: 'Offerte voor je verloving',
     tekst: 'Vier jullie ja-woord met beide families in één ruimte. In de Golden Experience zitten een luxe ballonnenboog, een gepersonaliseerde banner en een welkomstbord op maat, plus 2 uur extra om op te bouwen.',
     pakket: 'golden', plabel: 'Bekijk Golden Experience' },
-  { id: 'kinderfeest', naam: 'Kinderfeest', k: '#ff5a4f', foto: 'drie', pos: '50% 45%', dpos: '50% 42%',
+  { id: 'kinderfeest', naam: 'Kinderfeest', k: '#ff5a4f', foto: 'spiderman', pos: '50% 100%', dpos: '50% 60%',
     regel: 'Candy Crew, schmink en een 360 booth. Jij geniet mee, wij ruimen op.',
     knop: 'Offerte voor je kinderfeest',
     tekst: 'Een verjaardag of schoolfeest waar jij niet de hele middag voor hoeft te rennen. De Kids Party Experience duurt 6 uur, inclusief schmink, Candy Crew, personeel en de eindschoonmaak.',
     pakket: 'kids', plabel: 'Bekijk Kids Party Experience' },
-  { id: 'babyshower', naam: 'Babyshower', k: '#ff62d6', foto: 'ohbaby', pos: '50% 40%', dpos: '50% 32%',
+  { id: 'babyshower', naam: 'Babyshower', k: '#ff62d6', foto: 'beer', pos: '50% 72%', dpos: '46% 50%',
     regel: 'Zachte kleuren aan tafel en in het plafond, helemaal in jouw thema.',
     knop: 'Offerte voor je babyshower',
     tekst: 'Een lange tafel of juist losse zitjes: de opstelling kies je zelf. Meubilair, bar, keuken en ledverlichting zijn inbegrepen. Decoratie boek je erbij, van een basis tot een volledig thema.',
     pakket: '', plabel: 'Bekijk wat inbegrepen is' },
-  { id: 'verjaardag', naam: 'Verjaardag', k: '#b57bff', foto: 'v35', pos: '50% 28%', dpos: '50% 26%',
+  { id: 'verjaardag', naam: 'Verjaardag', k: '#b57bff', foto: 'vblauw', breed: 'vblauw-breed', pos: '50% 0%', dpos: '50% 0%',
     regel: 'Diner, dansvloer of allebei, met de hele familie en al je vrienden.',
     knop: 'Offerte voor je verjaardag',
     tekst: 'Van een jubileum met de familie tot een feest tot laat. De Golden Experience geeft je 10 uur in de zaal, onbeperkt gebruik van de fotobooth en een dj die 2 tot 3 uur draait.',
@@ -121,6 +119,11 @@ const FAQ = [
 ];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const volgIcoon = {
+  Instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.9" cy="7.1" r=".6" fill="currentColor"/></svg>',
+  TikTok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13.5 3.5v11.6a3.9 3.9 0 1 1-3.9-3.9"/><path d="M13.5 3.5c.3 2.9 2.3 4.9 5.3 5.1"/></svg>',
+};
+const volg = () => [['Instagram', INSTA], ['TikTok', TIKTOK]].map(([n, u]) => `<a href="${u}">${volgIcoon[n]}<span>${n}</span></a>`).join('');
 const waIcoon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c0 3.5 2.9 6.4 6.4 6.4l.8-1.7-2-1.1-1 .9a5 5 0 0 1-2.3-2.3l.9-1-1.1-2z"/></svg>';
 
 const NAV = [['onze-zaal', 'Onze zaal'], ['pakketten', 'Pakketten'], ['services', 'Services'], ['onze-werkwijze', 'Werkwijze'], ['faq', 'FAQ'], ['contact', 'Contact']];
@@ -172,8 +175,9 @@ const voet = (r) => `<footer class="voet"><div class="binnen">
 <div class="voet__rijen">
 <div><img src="${r}assets/img/logo.webp" width="500" height="181" alt="Mayson Events" loading="lazy"><p>Feestzaal in Almere. Stijlvolle zaal, persoonlijke service en onvergetelijke evenementen.</p></div>
 <div><h2>Contact</h2><ul><li><a href="${TELLINK}">${TEL}</a></li><li><a href="${WA}">WhatsApp</a></li><li><a href="mailto:${MAIL}">${MAIL}</a></li><li>Almere Poort, Nederland</li></ul></div>
-<div><h2>Openingstijden</h2><p>Maandag tot en met zondag op afspraak</p><ul style="margin-top:14px"><li><a href="${INSTA}">Instagram</a></li><li><a href="${TIKTOK}">TikTok</a></li></ul></div>
-<div><h2>Informatie</h2><ul><li><a href="${r}faq/">FAQ</a></li><li><a href="${r}privacyverklaring/">Privacyverklaring</a></li><li><a href="${r}algemene-voorwaarden/">Algemene voorwaarden</a></li><li><a href="${r}annuleringsvoorwaarden/">Annuleringsvoorwaarden</a></li></ul></div>
+<div><h2>Volg ons</h2><div class="volg">${volg()}</div></div>
+<div><h2>Openingstijden</h2><p>Maandag tot en met zondag op afspraak</p></div>
+<div><h2>Informatie</h2><ul><li><a href="${r}faq/">FAQ</a></li><li><a href="${r}privacyverklaring/">Privacyverklaring</a></li><li><a href="${r}algemene-voorwaarden/">Algemene voorwaarden</a></li><li><a href="${r}annuleringsvoorwaarden/">Annulerings&shy;voorwaarden</a></li></ul></div>
 </div>
 <p class="voet__onder"><span>© ${new Date().getFullYear()} Mayson Events</span></p>
 </div></footer>`;
@@ -210,6 +214,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
 <nav class="nav" id="menu" aria-label="Hoofdmenu">
 ${NAV.map(([p, n]) => `<a href="${r}${p}/"${p === pad ? ' aria-current="page"' : ''}>${n}</a>`).join('\n')}
 <a class="knop" href="${r}offerte-aanvragen/"${pad === 'offerte-aanvragen' ? ' aria-current="page"' : ''}>Offerte aanvragen</a>
+<div class="volg nav__volg">${volg()}</div>
 </nav>
 <a class="balk__app" href="${WA}" aria-label="Stuur ons een WhatsApp-bericht" title="WhatsApp">${waIcoon}</a></div></header>
 <main id="inhoud">
@@ -244,7 +249,7 @@ pagina({
   ld: zaakLd,
   body: (r) => `<section class="podium">
 <div class="podium__beeld">
-${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp ${FOTOS[f.foto][0]}w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(FOTOS[f.foto][2])}" draggable="false" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('\n')}
+${FEESTEN.map((f, i) => `${f.breed ? `<picture><source media="(max-width: 820px)" srcset="assets/img/${f.breed}.webp">` : ''}<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp ${FOTOS[f.foto][0]}w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(FOTOS[f.foto][2])}" draggable="false" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>${f.breed ? '</picture>' : ''}`).join('\n')}
 </div>
 <div class="binnen podium__tekst">
 <p class="welkom">Welkom bij Mayson Events</p>
@@ -256,6 +261,8 @@ ${FEESTEN.map((f, i) => `<label class="lamp" style="--k:${f.k};--i:${i}"><input 
 <p class="podium__regel" aria-live="polite">${FEESTEN[0].regel}</p>
 <div class="knoppen"><a class="knop podium__knop" href="offerte-aanvragen/?feest=bruiloft"><span class="podium__label">${FEESTEN[0].knop}</span></a><a class="knop knop--lijn" href="onze-zaal/">Bekijk de zaal</a></div>
 </div></section>
+
+<section class="volgstrook" aria-labelledby="volg-kop"><div class="binnen"><h2 id="volg-kop">Volg ons</h2><div class="volg">${volg()}</div></div></section>
 
 <section class="licht"><div class="binnen belofte">
 <p class="belofte__groot">In Almere Poort creëren we een stijlvolle en moderne setting voor jouw evenement. Met persoonlijke aandacht en flexibiliteit zorgen wij dat jouw feest precies wordt zoals jij het voor ogen hebt.</p>
@@ -325,7 +332,7 @@ pagina({
 </dl></div>
 <div class="binnen" style="margin-top:28px"><p class="lees">Ook in huis: een mobiele, professionele dj-booth voor elk evenement. Geef in je aanvraag aan of je die wilt gebruiken.</p></div></section>
 <section class="licht" style="padding-bottom:var(--ruim)"><div class="binnen"><h2 style="margin-bottom:40px">Zo zag de zaal er al uit</h2><div class="fotos">
-${['bride', 'bar', 'roze', 'zilver', 'schilderen', 'goud', 'rood', 'langetafel', 'paars', 'beer', 'entree'].map((n) => foto(r, n, { sizes: '(max-width: 560px) 100vw, 58vw' })).join('\n')}
+${['bride', 'bar', 'roze', 'zilver', 'spiderman', 'goud', 'rood', 'langetafel', 'paars', 'beer', 'entree', 'schilderen'].map((n) => foto(r, n, { sizes: '(max-width: 560px) 100vw, 58vw' })).join('\n')}
 </div></div></section>
 ${slot(r)}`,
 });
@@ -337,7 +344,7 @@ pagina({
   oms: 'Vergelijk de feestpakketten van Mayson Events in Almere: Kids Party Experience, Silver Package en Golden Experience. Compleet verzorgd, van 6 tot 10 uur.',
   body: (r) => `${kop(r, { h1: 'Pakketten', p: 'Compleet verzorgd voor elk type feest. Hoe langer de lamp, hoe langer je de zaal hebt.' })}
 <section class="donker aansluitend"><div class="binnen"><h2 class="verborgen">De drie pakketten</h2>${pakketten(r)}</div></section>
-${band(r, [['boog', '50% 40%'], ['langetafel', '50% 55%'], ['vblauw', '50% 30%']])}
+${band(r, [['spiderman', '50% 60%'], ['langetafel', '50% 55%'], ['v35', '50% 30%']])}
 <section class="vlak licht"><div class="binnen"><h2 id="vergelijk">Naast elkaar gelegd</h2><div class="tabel" tabindex="0" role="region" aria-labelledby="vergelijk"><table aria-labelledby="vergelijk">
 <thead><tr><th scope="col"><span class="verborgen">Onderdeel</span></th>${['Kids Party', 'Silver', 'Golden'].map((n) => `<th scope="col">${n}</th>`).join('')}</tr></thead>
 <tbody>${VERGELIJK.map(([n, ...c]) => `<tr><th scope="row">${esc(n)}</th>${c.map(cel).join('')}</tr>`).join('\n')}</tbody></table></div></div></section>

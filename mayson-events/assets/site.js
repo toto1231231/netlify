@@ -46,7 +46,7 @@
   /* Na een keuze blijft het menu gewoon open tot de nieuwe pagina er is. Zou het
      dichtschuiven, dan bevriest de telefoon het beeld halverwege die beweging. */
   nav.addEventListener('click', (e) => {
-    const link = e.target.closest('a');
+    const link = e.target.closest('.nav > a');
     if (!link || !smal.matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
     $$('a', nav).forEach((a) => a.classList.toggle('gekozen', a === link));
     nav.classList.add('kiest');
