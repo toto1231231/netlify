@@ -13,39 +13,58 @@ const TEL = '+31 6 87344291', TELLINK = 'tel:+31687344291', MAIL = 'info@mayson.
 const WA = 'https://wa.me/31687344291?text=' + encodeURIComponent('Hallo Mayson Events, ik heb een vraag over het huren van de zaal.');
 const INSTA = 'https://www.instagram.com/mayson.events/', TIKTOK = 'https://www.tiktok.com/@mayson.events';
 
+// Alle foto's: [breedte, hoogte, beschrijving]. Van elke foto staat er ook een -720.webp voor telefoons.
+const FOTOS = {
+  zilver: [1440, 1440, 'De zaal gedekt voor een bruiloft, met witte bloemen, ronde tafels en lichtblauwe strikken'],
+  bride: [1440, 1920, 'De zaal met gouden en witte ballonnen, bloemblaadjes en lichtletters met het woord bride'],
+  bar: [1242, 1242, 'De zwarte bar met gouden ledlicht, champagneglazen en zwart met gouden ballonnen'],
+  baby: [1440, 1920, 'De zaal in zachtroze voor een babyshower, met roze ledpanelen, bloemen en een zoete tafel'],
+  goud: [1440, 1400, 'Verjaardagsdiner aan een lange tafel met kaarsen, voor een gouden gordijn en ballonnen'],
+  roze: [976, 976, 'Lange tafels met roze stoelen, kandelaars en een ballonnenslinger'],
+  drie: [1080, 1350, 'Kinderfeest met een lichtgevend cijfer drie, rode en blauwe ballonnen en een Spider-Man-achterwand'],
+  ohbaby: [1440, 1800, 'Grote lichtletters met de tekst oh baby, tussen roze en zachtgele ballonnen'],
+  v35: [1440, 1800, 'Lichtgevend cijfer 35 naast een verjaardagstaart, in roze en paars licht'],
+  rood: [1080, 1350, 'Lange gedekte tafels met kaarsen, de hele zaal in rood licht'],
+  paars: [1080, 1350, 'Ronde gedekte tafels en een ballonnenwand, de hele zaal in paars licht'],
+  langetafel: [1440, 1800, 'Lange witte tafel met witte stoelen bij de ramen, gedekt voor een diner'],
+  beer: [1080, 1350, 'Grote knuffelbeer voor een boog van beige ballonnen en droogbloemen'],
+  entree: [1440, 1800, 'De entree met rode loper, gouden paaltjes en de letters Mayson Events op de muur'],
+  schilderen: [1440, 1800, 'Tafel met schildersezels en roze stoelen, klaar voor een kinderfeest'],
+  catering: [1440, 1800, 'Warmhoudschalen op een wit gedekte buffettafel'],
+  cocktails: [1440, 1800, 'Ronde toren met rode en oranje cocktails, munt en ananas'],
+  fotobooth: [1440, 1800, 'Fotobooth met verlichte rand, op een rode loper tussen gouden paaltjes'],
+  poffertjes: [1440, 1800, 'Bordjes poffertjes met poedersuiker'],
+  boog: [1440, 1800, 'Kinderfeest met een boog van roze ballonnen en strikjes op witte zuilen'],
+  vblauw: [1440, 1800, 'Donkerblauwe verjaardagsslinger boven twee taarten op witte zuilen'],
+};
+
 const FEESTEN = [
   { id: 'bruiloft', naam: 'Bruiloft', k: '#8fb0ff', foto: 'zilver', pos: '50% 60%', dpos: '50% 40%',
-    alt: 'De zaal gedekt voor een bruiloft, met witte bloemen, ronde tafels en lichtblauwe strikken',
     regel: 'Jullie huwelijksfeest, van de eerste dans tot de laatste gast. Silver is er speciaal voor gemaakt.',
     knop: 'Offerte voor je bruiloft',
     tekst: 'Richt de zaal in zoals jullie dag eruit moet zien, van basisdecoratie tot een volledig thema. Het Silver Package is gemaakt voor bruiloften: 8 uur zaalhuur, 4 uur fotobooth en professionele begeleiding.',
     pakket: 'silver', plabel: 'Bekijk Silver Package' },
   { id: 'verloving', naam: 'Verloving', k: '#ffe3a8', foto: 'bride', pos: '50% 45%', dpos: '50% 60%',
-    alt: 'De zaal met gouden en witte ballonnen, bloemblaadjes en lichtletters met het woord bride',
     regel: 'Een ballonnenboog, een eigen banner en een welkomstbord met jullie namen.',
     knop: 'Offerte voor je verloving',
     tekst: 'Vier jullie ja-woord met beide families in één ruimte. In de Golden Experience zitten een luxe ballonnenboog, een gepersonaliseerde banner en een welkomstbord op maat, plus 2 uur extra om op te bouwen.',
     pakket: 'golden', plabel: 'Bekijk Golden Experience' },
-  { id: 'kinderfeest', naam: 'Kinderfeest', k: '#ff5a4f', foto: 'kids', pos: '50% 60%', dpos: '40% 60%',
-    alt: 'Kinderfeest met een Spider-Man-achterwand, een ballonnenboog en een lichtgevend cijfer drie',
+  { id: 'kinderfeest', naam: 'Kinderfeest', k: '#ff5a4f', foto: 'drie', pos: '50% 45%', dpos: '50% 42%',
     regel: 'Candy Crew, schmink en een 360 booth. Jij geniet mee, wij ruimen op.',
     knop: 'Offerte voor je kinderfeest',
     tekst: 'Een verjaardag of schoolfeest waar jij niet de hele middag voor hoeft te rennen. De Kids Party Experience duurt 6 uur, inclusief schmink, Candy Crew, personeel en de eindschoonmaak.',
     pakket: 'kids', plabel: 'Bekijk Kids Party Experience' },
-  { id: 'babyshower', naam: 'Babyshower', k: '#ff62d6', foto: 'baby', pos: '50% 78%', dpos: '50% 60%',
-    alt: 'De zaal in zachtroze voor een babyshower, met roze ledpanelen, bloemen en een zoete tafel',
+  { id: 'babyshower', naam: 'Babyshower', k: '#ff62d6', foto: 'ohbaby', pos: '50% 40%', dpos: '50% 32%',
     regel: 'Zachte kleuren aan tafel en in het plafond, helemaal in jouw thema.',
     knop: 'Offerte voor je babyshower',
     tekst: 'Een lange tafel of juist losse zitjes: de opstelling kies je zelf. Meubilair, bar, keuken en ledverlichting zijn inbegrepen. Decoratie boek je erbij, van een basis tot een volledig thema.',
     pakket: '', plabel: 'Bekijk wat inbegrepen is' },
-  { id: 'verjaardag', naam: 'Verjaardag', k: '#b57bff', foto: 'goud', pos: '45% 50%', dpos: '40% 50%',
-    alt: 'Verjaardagsdiner aan een lange tafel met kaarsen, voor een gouden gordijn en ballonnen',
+  { id: 'verjaardag', naam: 'Verjaardag', k: '#b57bff', foto: 'v35', pos: '50% 28%', dpos: '50% 26%',
     regel: 'Diner, dansvloer of allebei, met de hele familie en al je vrienden.',
     knop: 'Offerte voor je verjaardag',
     tekst: 'Van een jubileum met de familie tot een feest tot laat. De Golden Experience geeft je 10 uur in de zaal, onbeperkt gebruik van de fotobooth en een dj die 2 tot 3 uur draait.',
     pakket: 'golden', plabel: 'Bekijk Golden Experience' },
   { id: 'bedrijfsfeest', naam: 'Bedrijfsfeest', k: '#ffc83d', foto: 'bar', pos: '55% 60%', dpos: '60% 50%',
-    alt: 'De zwarte bar met gouden ledlicht, champagneglazen en zwart met gouden ballonnen',
     regel: 'Een borrel of personeelsfeest met een echte bar, statafels en begeleiding.',
     knop: 'Offerte voor je bedrijfsfeest',
     tekst: 'Een borrel, jubileum of personeelsfeest waarbij je collega\'s niet hoeven te sjouwen. In het Silver Package zitten 8 uur zaalhuur, 4 uur fotobooth, professionele begeleiding en de eindschoonmaak.',
@@ -106,8 +125,13 @@ const waIcoon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 const NAV = [['onze-zaal', 'Onze zaal'], ['pakketten', 'Pakketten'], ['services', 'Services'], ['onze-werkwijze', 'Werkwijze'], ['faq', 'FAQ'], ['contact', 'Contact']];
 
-const foto = (r, naam, alt, { sizes = '100vw', attrs = 'loading="lazy"', w = 1440, h = 1440 } = {}) =>
-  `<img src="${r}assets/img/${naam}.webp" srcset="${r}assets/img/${naam}-720.webp 720w, ${r}assets/img/${naam}.webp ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" ${attrs}>`;
+const foto = (r, naam, { sizes = '100vw', attrs = 'loading="lazy"' } = {}) => {
+  const [w, h, alt] = FOTOS[naam];
+  return `<img src="${r}assets/img/${naam}.webp" srcset="${r}assets/img/${naam}-720.webp 720w, ${r}assets/img/${naam}.webp ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}" ${attrs}>`;
+};
+
+// Brede band van foto's met schuine naden, zoals de lampen in het plafond. lijst: [naam, uitsnede]
+const band = (r, lijst) => `<div class="band">${lijst.map(([n, pos]) => foto(r, n, { sizes: '40vw', attrs: `loading="lazy" style="object-position:${pos}"` })).join('')}</div>`;
 
 const vragenlijst = (lijst) => lijst.map(([v, a]) => `<details><summary>${v}</summary><p>${a}</p></details>`).join('\n');
 
@@ -201,8 +225,8 @@ ${voet(r)}
   writeFileSync(join(map, 'index.html'), html);
 }
 
-const kop = (r, { h1, p, knoppen = '', f, alt, pos = '50% 50%' }) => `<section class="kop${f ? ' kop--foto' : ''}">
-${f ? `<div class="kop__foto">${foto(r, f, alt, { sizes: '(max-width: 820px) 100vw, 45vw', attrs: `fetchpriority="high" style="object-position:${pos}"` })}</div>` : ''}
+const kop = (r, { h1, p, knoppen = '', f, pos = '50% 50%' }) => `<section class="kop${f ? ' kop--foto' : ''}">
+${f ? `<div class="kop__foto">${foto(r, f, { sizes: '(max-width: 820px) 100vw, 45vw', attrs: `fetchpriority="high" style="object-position:${pos}"` })}</div>` : ''}
 <div class="binnen"><h1>${h1}</h1>${p ? `<p>${p}</p>` : ''}${knoppen ? `<div class="knoppen">${knoppen}</div>` : ''}</div></section>`;
 
 /* ---------------- Home ---------------- */
@@ -220,7 +244,7 @@ pagina({
   ld: zaakLd,
   body: (r) => `<section class="podium">
 <div class="podium__beeld">
-${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp 1440w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(f.alt)}" draggable="false" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('\n')}
+${FEESTEN.map((f, i) => `<img${i ? '' : ' class="aan"'} data-feest="${f.id}" src="assets/img/${f.foto}.webp" srcset="assets/img/${f.foto}-720.webp 720w, assets/img/${f.foto}.webp ${FOTOS[f.foto][0]}w" sizes="(max-width: 820px) 100vw, 60vw" alt="${esc(FOTOS[f.foto][2])}" draggable="false" style="object-position:${f.pos}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('\n')}
 </div>
 <div class="binnen podium__tekst">
 <p class="welkom">Welkom bij Mayson Events</p>
@@ -259,6 +283,7 @@ ${FEESTEN.map((f, i) => `<article class="deel${i ? '' : ' open'}" data-feest="${
 <div><dt>Luxe ledverlichting</dt><dd>In de kleur van jouw feest</dd></div>
 <div><dt>Airco en ventilatie</dt><dd>Efficiënte airco en betrouwbare ventilatie</dd></div>
 </dl></div></section>
+${band(r, [['rood', '45% 70%'], ['paars', '50% 60%'], ['zilver', '45% 50%']])}
 
 <section class="vlak donker" id="pakketten"><div class="binnen">
 <div class="pakketkop"><h2>Voor elk feest een passend pakket</h2><p class="zacht">Hoe langer de lamp, hoe langer je feest. Liever alleen de zaal? Dan kies je zelf <a href="services/">welke services</a> je toevoegt.</p></div>
@@ -287,7 +312,7 @@ ${slot(r)}`,
 pagina({
   pad: 'onze-zaal', titel: 'Onze feestzaal in Almere Poort | Mayson Events',
   oms: 'Een moderne feestzaal in Almere Poort voor 20 tot 150 personen, met bar, keuken, meubilair, ledverlichting en airco. Bekijk de zaal en vraag een offerte aan.',
-  body: (r) => `${kop(r, { h1: 'Onze zaal', p: 'Modern, sfeervol en flexibel in te richten, voor 20 tot 150 personen in Almere Poort.', f: 'baby', alt: FEESTEN[3].alt, pos: '50% 60%', knoppen: `<a class="knop" href="../offerte-aanvragen/">Offerte aanvragen</a><a class="knop knop--lijn" href="../contact/">Bezoek plannen</a>` })}
+  body: (r) => `${kop(r, { h1: 'Onze zaal', p: 'Modern, sfeervol en flexibel in te richten, voor 20 tot 150 personen in Almere Poort.', f: 'baby', pos: '50% 60%', knoppen: `<a class="knop" href="../offerte-aanvragen/">Offerte aanvragen</a><a class="knop knop--lijn" href="../contact/">Bezoek plannen</a>` })}
 <section class="vlak licht"><div class="binnen tweeluik">
 <div><h2>Altijd inbegrepen</h2><p class="lees">Dankzij de luxe afwerking, sfeervolle verlichting en verschillende opstellingsmogelijkheden is de zaal geschikt voor zowel kleine als grotere gezelschappen.</p>
 <p class="letop" style="margin-top:28px"><strong>Let op:</strong> de zaal ligt op een verdieping die uitsluitend via de trap bereikbaar is.</p></div>
@@ -300,7 +325,7 @@ pagina({
 </dl></div>
 <div class="binnen" style="margin-top:28px"><p class="lees">Ook in huis: een mobiele, professionele dj-booth voor elk evenement. Geef in je aanvraag aan of je die wilt gebruiken.</p></div></section>
 <section class="licht" style="padding-bottom:var(--ruim)"><div class="binnen"><h2 style="margin-bottom:40px">Zo zag de zaal er al uit</h2><div class="fotos">
-${[['bride', FEESTEN[1].alt], ['bar', FEESTEN[5].alt], ['roze', 'Lange tafels met roze stoelen, kandelaars en een ballonnenslinger'], ['zilver', FEESTEN[0].alt], ['kidszaal', 'De zaal met rode tafels en verklede kinderen tijdens een superheldenfeest'], ['goud', FEESTEN[4].alt]].map(([n, a]) => foto(r, n, a, { sizes: '(max-width: 560px) 100vw, 58vw' })).join('\n')}
+${['bride', 'bar', 'roze', 'zilver', 'schilderen', 'goud', 'rood', 'langetafel', 'paars', 'beer', 'entree'].map((n) => foto(r, n, { sizes: '(max-width: 560px) 100vw, 58vw' })).join('\n')}
 </div></div></section>
 ${slot(r)}`,
 });
@@ -312,6 +337,7 @@ pagina({
   oms: 'Vergelijk de feestpakketten van Mayson Events in Almere: Kids Party Experience, Silver Package en Golden Experience. Compleet verzorgd, van 6 tot 10 uur.',
   body: (r) => `${kop(r, { h1: 'Pakketten', p: 'Compleet verzorgd voor elk type feest. Hoe langer de lamp, hoe langer je de zaal hebt.' })}
 <section class="donker aansluitend"><div class="binnen"><h2 class="verborgen">De drie pakketten</h2>${pakketten(r)}</div></section>
+${band(r, [['boog', '50% 40%'], ['langetafel', '50% 55%'], ['vblauw', '50% 30%']])}
 <section class="vlak licht"><div class="binnen"><h2 id="vergelijk">Naast elkaar gelegd</h2><div class="tabel" tabindex="0" role="region" aria-labelledby="vergelijk"><table aria-labelledby="vergelijk">
 <thead><tr><th scope="col"><span class="verborgen">Onderdeel</span></th>${['Kids Party', 'Silver', 'Golden'].map((n) => `<th scope="col">${n}</th>`).join('')}</tr></thead>
 <tbody>${VERGELIJK.map(([n, ...c]) => `<tr><th scope="row">${esc(n)}</th>${c.map(cel).join('')}</tr>`).join('\n')}</tbody></table></div></div></section>
@@ -323,11 +349,12 @@ ${slot(r)}`,
 pagina({
   pad: 'services', titel: 'Services bij je feestzaal in Almere | Mayson Events',
   oms: 'Bepaal zelf welke extra\'s je toevoegt aan je zaalhuur in Almere: catering, dj-booth, fotobooth, 360° booth, fotograaf, decoratie, entertainment en beveiliging.',
-  body: (r) => `${kop(r, { h1: 'Services', p: 'Je bepaalt volledig zelf welke extra\'s je wilt toevoegen. De basis is altijd inbegrepen.', f: 'bar', alt: FEESTEN[5].alt, pos: '55% 60%' })}
+  body: (r) => `${kop(r, { h1: 'Services', p: 'Je bepaalt volledig zelf welke extra\'s je wilt toevoegen. De basis is altijd inbegrepen.', f: 'bar', pos: '55% 60%' })}
 <section class="vlak vlak--kort licht"><div class="binnen"><h2>Inbegrepen services</h2>
 <ul class="punten punten--rij"><li>Keuken</li><li>Bar</li><li>Meubilair</li><li>Luxe LED-verlichting</li><li>Professionele begeleiding</li></ul></div></section>
 <section class="vlak donker"><div class="binnen tweeluik"><div><h2>Optionele services</h2><p class="lees">Vink in je aanvraag aan wat je wilt, dan nemen we het mee in de offerte.</p>
-<div class="knoppen" style="margin-top:28px"><a class="knop" href="../offerte-aanvragen/">Stel je aanvraag samen</a></div></div>
+<div class="knoppen" style="margin-top:28px"><a class="knop" href="../offerte-aanvragen/">Stel je aanvraag samen</a></div>
+<div class="bijboeken">${[['catering', 'Catering'], ['cocktails', 'Cocktails'], ['fotobooth', 'Fotobooth'], ['poffertjes', 'Poffertjes']].map(([n, t]) => `<figure>${foto(r, n, { sizes: '(max-width: 820px) 46vw, 22vw' })}<figcaption>${t}</figcaption></figure>`).join('')}</div></div>
 <dl class="lijst">
 <div><dt>Geluidsinstallatie</dt><dd>Professionele speakers</dd></div>
 <div><dt>Catering</dt><dd>Eigen catering is toegestaan in overleg, of via onze partners</dd></div>
@@ -439,7 +466,7 @@ ${melding}<button class="knop" type="submit">Bericht versturen</button></form>
 /* ---------------- Bedankt en 404 ---------------- */
 pagina({
   pad: 'bedankt', titel: 'Bedankt | Mayson Events', oms: 'Je bericht is verstuurd.', index: false,
-  body: (r) => `${kop(r, { h1: 'Het licht staat aan', p: 'Je bericht is verstuurd. We nemen zo snel mogelijk contact met je op.', f: 'bride', alt: FEESTEN[1].alt, pos: '50% 40%', knoppen: `<a class="knop" href="../">Terug naar home</a><a class="knop knop--lijn" href="${INSTA}">Bekijk ons op Instagram</a>` })}`,
+  body: (r) => `${kop(r, { h1: 'Het licht staat aan', p: 'Je bericht is verstuurd. We nemen zo snel mogelijk contact met je op.', f: 'bride', pos: '50% 40%', knoppen: `<a class="knop" href="../">Terug naar home</a><a class="knop knop--lijn" href="${INSTA}">Bekijk ons op Instagram</a>` })}`,
 });
 
 /* ---------------- Juridisch: letterlijk van de oude site ---------------- */
