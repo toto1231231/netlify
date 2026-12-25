@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>MB Performance – feestdagen story</title>
+<script>
+/* ============================================================
+   CONFIG – alle teksten en huisstijl op één plek
+   ============================================================ */
+const CONFIG = {
+  tekst: {
+    kopLinks:   "2026",
+    kopRechts:  "MB PERFORMANCE",
+    titel1:     "FIJNE",
+    titel2:     "FEESTDAGEN.",
+    bedankt:    "Bedankt voor jullie inzet in 2026.",
+    vooruit:    "Op naar een sterker 2027.",
+    account:    "@performancebymb",
+  },
+  logo: "logo-mb.png",
+  kleur: { zwart: "#050404", rood: "#CC0320", donkerrood: "#A20313", creme: "#FBF5ED" },
+  duur: 8, fps: 30, seed: 2027,
+};
+</script>
+<style>
+  @font-face { font-family: "Anton"; font-weight: 400; src: url("node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700; src: url("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2"); }
+  html, body { margin: 0; background: #050404; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage > * { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  text { text-rendering: geometricPrecision; }
+  .anton { font-family: Anton; font-weight: 400; }
+  .inter { font-family: Inter; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="back" width="1080" height="1920"></canvas>
+  <svg id="svg" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+  <canvas id="front" width="1080" height="1920"></canvas>
+</div>
+
+<script>
+"use strict";
+const { tekst: T, kleur: K } = CONFIG;
+const W = 1080, H = 1920, CX = W / 2;
+
+/* Tinten binnen de huisstijl: schaduw- en lichtvarianten voor de platte illustraties */
+const TINT = {
+  cremeSchaduw: "#DDD0C2", cremeDiep: "#BFB0A1", roodDiep: "#74020F",
+  grijsLicht: "#8A8280", grijs: "#5C5654", grijsDonker: "#3D3937",
+};
+
+/* ---------- LAYOUT (y in px; vrij: 0-250 en 1600-1920) ---------- */
+const L = {
+  kopY: 291, kopSize: 27,
+  lijnBoven: 346, lijnOnder: 826, lijnBreed: 520,
+  logoTop: 460, logoBreed: 520,
+  muts: { x: 346, y: 466, rot: -17, s: 0.94 },
+  fijne: { y: 965, size: 112 },
+  feest: { y: 1156, maxBreed: 880 },
+  bedankt: { y: 1222, size: 41 },
+  vooruit: { y: 1279, size: 41 },
+  grond: 1537, grondBreed: 870,
+  account: { y: 1589, size: 28 },
+  halter: 236, kettlebell: 540, schijf: 844,
+};
+/* Zichtbare pixels in logo-mb.png (628x412): x 14-610, y 16-395 */
+const LOGO = { w: 628, h: 412, x0: 14, y0: 16, x1: 610, y1: 395 };
+const logoS = L.logoBreed / (LOGO.x1 - LOGO.x0);
+const logoH = (LOGO.y1 - LOGO.y0) * logoS;
+const logoMidY = L.logoTop + logoH / 2;
+
+/* ---------- WISKUNDE ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const outCubic = p => 1 - (1 - p) ** 3;
+const outQuint = p => 1 - (1 - p) ** 5;
+const smooth = p => p * p * (3 - 2 * p);
+const outBack = (p, s = 1.7) => 1 + (s + 1) * (p - 1) ** 3 + s * (p - 1) ** 2;
+const veer = (dt, demping, hz) => dt <= 0 ? 0 : Math.exp(-demping * dt) * Math.sin(2 * Math.PI * hz * dt);
+function rng(seed) { // mulberry32: vaste seed, dus elke render identiek
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+const $ = id => document.getElementById(id);
+const set = (id, attrs) => { const e = $(id); for (const k in attrs) e.setAttribute(k, attrs[k]); };
+
+/* ---------- ILLUSTRATIES ---------- */
+/* Strik met knoop op (0,0) */
+function strik(licht, donker, diep, s = 1) {
+  const lus = `
+    <path d="M0,0 C10,-30 44,-43 57,-30 C68,-18 58,6 40,9 C24,12 10,8 0,0Z" fill="${licht}"/>
+    <path d="M12,-4 C22,-20 40,-27 47,-20 C52,-13 45,-2 34,0 C26,1 18,0 12,-4Z" fill="${diep}"/>`;
+  const slip = `<path d="M2,2 L18,-2 L42,33 L28,33 L22,44 Z" fill="${donker}"/>`;
+  return `<g transform="scale(${s})">
+    ${slip}<g transform="scale(-1,1)">${slip}</g>
+    ${lus}<g transform="scale(-1,1)">${lus}</g>
+    <rect x="-11" y="-12" width="22" height="23" rx="6" fill="${licht}"/>
+    <path d="M3,-12 H5 A6,6 0 0 1 11,-6 V5 A6,6 0 0 1 5,11 H3 Z" fill="${donker}"/>
+  </g>`;
+}
+
+function dumbbell() {
+  const kop = `
+    <path d="M52,-104 L62,-118 H112 L122,-104 V-14 L112,0 H62 L52,-14Z" fill="${TINT.grijs}"/>
+    <path d="M52,-104 L62,-118 H112 L122,-104 V-86 H52Z" fill="${TINT.grijsLicht}"/>
+    <path d="M52,-32 H122 V-14 L112,0 H62 L52,-14Z" fill="${TINT.grijsDonker}"/>
+    <rect x="42" y="-80" width="10" height="42" fill="${TINT.grijsDonker}"/>
+    <path d="M78,-118 H96 V0 H78Z" fill="${K.rood}"/>
+    <path d="M78,-32 H96 V0 H78Z" fill="${K.donkerrood}"/>`;
+  return `
+    <rect x="-46" y="-71" width="92" height="25" fill="${TINT.grijsLicht}"/>
+    <rect x="-46" y="-56" width="92" height="10" fill="${TINT.grijs}"/>
+    ${kop}<g transform="scale(-1,1)">${kop}</g>
+    <rect x="-9" y="-73" width="18" height="29" fill="${K.donkerrood}"/>
+    <g transform="translate(0,-73)">${strik(K.rood, K.donkerrood, TINT.roodDiep, 0.7)}</g>`;
+}
+
+function kettlebell() {
+  const romp = "M-50,0 C-74,-18 -86,-44 -86,-70 C-86,-110 -52,-142 0,-142 C52,-142 86,-110 86,-70 C86,-44 74,-18 50,0 Z";
+  const greep = "M-49,-118 L-57,-178 Q-60,-208 -31,-208 L31,-208 Q60,-208 57,-178 L49,-118";
+  return `
+    <clipPath id="kbRomp"><path d="${romp}"/></clipPath>
+    <path d="${greep}" fill="none" stroke="${K.creme}" stroke-width="27"/>
+    <path d="M31,-208 Q60,-208 57,-178 L49,-118" fill="none" stroke="${TINT.cremeSchaduw}" stroke-width="27"/>
+    <path d="${romp}" fill="${K.creme}"/>
+    <g clip-path="url(#kbRomp)">
+      <path d="M40,-150 C64,-100 58,-40 6,4 H100 V-150Z" fill="${TINT.cremeSchaduw}"/>
+      <path d="M-90,-11 H90 V4 H-90Z" fill="${TINT.cremeDiep}"/>
+      <path d="M-90,-90 Q0,-70 90,-90 V-68 Q0,-48 -90,-68Z" fill="${K.rood}"/>
+      <path d="M46,-81 Q70,-85 90,-90 V-68 Q70,-63 46,-59Z" fill="${K.donkerrood}"/>
+      <rect x="-11" y="-145" width="22" height="150" fill="${K.rood}"/>
+      <rect x="-11" y="-11" width="22" height="16" fill="${K.donkerrood}"/>
+    </g>
+    <g transform="translate(0,-74)">${strik(K.rood, K.donkerrood, TINT.roodDiep, 0.9)}</g>`;
+}
+
+function schijf() {
+  const R = 90, sleuf = h => `<path transform="rotate(${h})" d="M-23,51 Q0,60 23,51" fill="none" stroke="${K.zwart}" stroke-width="13" stroke-linecap="round"/>`;
+  return `<g transform="translate(0,${-R})">
+      <circle r="${R}" fill="${K.rood}"/>
+      <path d="M63.6,-63.6 A${R},${R} 0 0 1 -63.6,63.6 A104,104 0 0 0 63.6,-63.6Z" fill="${K.donkerrood}"/>
+      <circle r="73" fill="none" stroke="${TINT.roodDiep}" stroke-width="5"/>
+      ${sleuf(-60)}${sleuf(60)}
+      <circle r="30" fill="${TINT.roodDiep}"/>
+      <circle r="24" fill="${K.creme}"/>
+      <path d="M17,-17 A24,24 0 0 1 -17,17Z" fill="${TINT.cremeSchaduw}"/>
+      <path d="M-10,-${R - 0.5} H10 V-13 H-10Z" fill="${K.creme}"/>
+      <path d="M4,-${R - 0.5} H10 V-13 H4Z" fill="${TINT.cremeSchaduw}"/>
+      <circle r="13.5" fill="${K.zwart}"/>
+      <g transform="translate(0,-74)">${strik(K.creme, TINT.cremeSchaduw, TINT.cremeDiep, 0.8)}</g>
+    </g>`;
+}
+
+/* Kerstmuts: oorsprong = midden van de rand. zwaai (graden) buigt de punt + pompon. */
+function mutsPaden(zwaai) {
+  const piv = [-34, -92];
+  const r = (x, y, w) => { const a = zwaai * w * Math.PI / 180, dx = x - piv[0], dy = y - piv[1];
+    return `${(piv[0] + dx * Math.cos(a) - dy * Math.sin(a)).toFixed(2)},${(piv[1] + dx * Math.sin(a) + dy * Math.cos(a)).toFixed(2)}`; };
+  const a = zwaai * Math.PI / 180, px = -134 - piv[0], py = -22 - piv[1];
+  return {
+    kroon: `M76,-8 C72,-58 44,-108 -10,-110 C${r(-70,-112,.4)} ${r(-122,-84,.8)} ${r(-146,-30,1)} L${r(-122,-22,1)} C${r(-112,-46,.8)} ${r(-96,-58,.5)} -76,-54 C-78,-38 -78,-22 -76,-8 Z`,
+    vouw:  `M-76,-8 C-78,-22 -78,-38 -76,-54 C-62,-52 -48,-60 -36,-74 C-44,-52 -46,-28 -40,-8Z`,
+    zij:   `M76,-8 C72,-58 44,-108 -10,-110 C26,-92 44,-54 44,-8Z`,
+    pompon: [piv[0] + px * Math.cos(a) - py * Math.sin(a), piv[1] + px * Math.sin(a) + py * Math.cos(a)],
+  };
+}
+function muts() {
+  return `
+    <path id="mKroon" fill="${K.rood}"/>
+    <path id="mVouw" fill="${TINT.roodDiep}"/>
+    <path id="mZij" fill="${K.donkerrood}"/>
+    <g id="mPompon"><circle r="25" fill="${K.creme}"/>
+      <path d="M17.7,-17.7 A25,25 0 0 1 -17.7,17.7 A30,30 0 0 0 17.7,-17.7Z" fill="${TINT.cremeSchaduw}"/></g>
+    <path d="M-76,-24 Q0,-34 76,-24 A20,20 0 0 1 76,16 Q0,6 -76,16 A20,20 0 0 1 -76,-24Z" fill="${K.creme}"/>
+    <path d="M95,0 A20,20 0 0 1 76,16 Q0,6 -76,16 A20,20 0 0 1 -95,0 Q-86,7 -76,6 Q0,-4 76,6 Q86,7 95,0Z" fill="${TINT.cremeSchaduw}"/>`;
+}
+
+/* ---------- SCENE ---------- */
+$("svg").innerHTML = `
+  <defs>
+    <clipPath id="feestClip"><rect id="feestRect" x="0" y="960" width="0" height="230"/></clipPath>
+    <linearGradient id="valGrad" gradientUnits="userSpaceOnUse" x1="0" y1="1292" x2="0" y2="1345">
+      <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <mask id="valMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect x="0" y="1292" width="${W}" height="400" fill="url(#valGrad)"/></mask>
+  </defs>
+  <g id="wereld">
+    <g id="kop" class="inter" font-size="${L.kopSize}" fill="${K.creme}" letter-spacing="4">
+      <text id="kop1" y="${L.kopY}"></text><rect id="kopLijn" height="3" fill="${K.rood}"/><text id="kop2" y="${L.kopY}"></text>
+    </g>
+    <rect id="lijnB" y="${L.lijnBoven - 1.5}" height="3" fill="${K.rood}"/>
+    <rect id="lijnO" y="${L.lijnOnder - 1.5}" height="3" fill="${K.rood}"/>
+    <g id="logo"><image href="${CONFIG.logo}" width="${LOGO.w}" height="${LOGO.h}"
+      transform="translate(${CX - L.logoBreed / 2 - LOGO.x0 * logoS},${L.logoTop - LOGO.y0 * logoS}) scale(${logoS})"/></g>
+    <g id="muts">${muts()}</g>
+    <g id="fijne"><text id="fijneT" class="anton" font-size="${L.fijne.size}" y="${L.fijne.y}" fill="${K.creme}" letter-spacing="-1"></text></g>
+    <g id="feest" ><g clip-path="url(#feestClip)"><text id="feestT" class="anton" y="${L.feest.y}" fill="${K.rood}" letter-spacing="-2"></text></g></g>
+    <g id="bedankt"><text id="bedanktT" class="inter" font-size="${L.bedankt.size}" y="${L.bedankt.y}" fill="${K.creme}" letter-spacing="-0.6"></text></g>
+    <g id="vooruit"><text id="vooruitT" class="inter" font-size="${L.vooruit.size}" y="${L.vooruit.y}" fill="${K.rood}" letter-spacing="-0.6"></text></g>
+    <g>
+      <g id="stof"></g>
+      <rect id="grond" y="${L.grond}" height="3" fill="${K.rood}"/>
+      <g id="halterM"><g id="halter">${dumbbell()}</g></g>
+      <g id="schijfM"><g id="schijf">${schijf()}</g></g>
+      <g id="kettlebellM"><g id="kettlebell">${kettlebell()}</g></g>
+    </g>
+    <text id="accountT" class="inter" font-size="${L.account.size}" y="${L.account.y}" fill="${K.creme}" letter-spacing="0.5"></text>
+  </g>`;
+
+/* Zet tekst en centreer op de echte breedte (zonder de laatste letterspatie) */
+function centreer(id, tekst) {
+  const e = $(id); e.textContent = tekst;
+  const b = e.getComputedTextLength() - parseFloat(e.getAttribute("letter-spacing") || 0);
+  e.setAttribute("x", CX - b / 2); return b;
+}
+let feestBreed = 0, snelVlakken = [];
+function zetTeksten() {
+  const f = $("feestT"); f.setAttribute("font-size", 200); f.textContent = T.titel2;
+  const w200 = f.getComputedTextLength() + 2;
+  f.setAttribute("font-size", (200 * L.feest.maxBreed / w200).toFixed(2));
+  feestBreed = centreer("feestT", T.titel2);
+  centreer("fijneT", T.titel1); centreer("bedanktT", T.bedankt);
+  centreer("vooruitT", T.vooruit); centreer("accountT", T.account);
+  $("kop1").textContent = T.kopLinks; $("kop2").textContent = T.kopRechts;
+  const a = $("kop1").getComputedTextLength() - 4, b = $("kop2").getComputedTextLength() - 4, lijn = 84, gat = 20;
+  const x = CX - (a + b + lijn + 2 * gat) / 2;
+  set("kop1", { x }); set("kopLijn", { x: x + a + gat, y: L.kopY - 11.5, width: lijn }); set("kop2", { x: x + a + lijn + 2 * gat });
+  // Achter kleine tekst dimt de sneeuw, zodat een vlok nooit op een punt of letter lijkt
+  snelVlakken = ["kop", "bedanktT", "vooruitT", "accountT", "fijneT"].map(i => { const r = $(i).getBBox(); return [r.x, r.y, r.x + r.width, r.y + r.height]; });
+  snelVlakken.push([CX - L.logoBreed / 2, L.logoTop + logoH - 34, CX + L.logoBreed / 2, L.logoTop + logoH]); // PERFORMANCE in het logo
+}
+
+/* ---------- ACHTERGROND + SNEEUW ---------- */
+const rnd = rng(CONFIG.seed);
+// Korrel staat stil: elk frame nieuwe korrel maakt de MP4 ruim 10x zo groot zonder zichtbaar verschil
+const korrel = (() => {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), d = g.createImageData(W, H);
+  for (let i = 0; i < d.data.length; i += 4) { const v = rnd(); d.data[i] = 251; d.data[i + 1] = 235; d.data[i + 2] = 225; d.data[i + 3] = v * v * 15; }
+  g.putImageData(d, 0, 0); return c;
+})();
+const LAGEN = [ // aantal, straal, snelheid px/s, dekking, zijwaartse zwaai, vooraan?
+  { n: 80, r: [1.3, 2.3], v: [42, 58],   a: [.28, .45], z: 10 },
+  { n: 40, r: [2.8, 4.2], v: [78, 100],  a: [.38, .58], z: 18 },
+  { n: 13, r: [6, 9],     v: [130, 160], a: [.30, .42], z: 28 },
+];
+const vlokken = LAGEN.flatMap((l, laag) => Array.from({ length: l.n }, (_, i) => {
+  const u = (a, b) => lerp(a, b, rnd());
+  const voor = laag === 2 && i < 4; // enkele grote vlokken vóór alles, alleen in de zijmarges
+  return { laag, voor, x: voor ? (i % 2 ? u(1010, 1060) : u(20, 70)) : (i + rnd()) / l.n * W, y: u(0, H + 60),
+    r: u(...l.r), v: u(...l.v), a: u(...l.a), z: voor ? 10 : l.z, f: u(.10, .22), p: u(0, 6.283) };
+}));
+function tekenVlok(g, f, t) {
+  const y = (f.y + f.v * t) % (H + 60) - 30, x = f.x + f.z * Math.sin(6.283 * f.f * t + f.p);
+  let a = f.a;
+  for (const [x0, y0, x1, y1] of snelVlakken) {
+    const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    a *= lerp(.18, 1, smooth(clamp(d / 30)));
+  }
+  g.globalAlpha = a;
+  if (f.laag === 2) { const q = g.createRadialGradient(x, y, 0, x, y, f.r); q.addColorStop(0, K.creme); q.addColorStop(.55, K.creme); q.addColorStop(1, "rgba(251,245,237,0)"); g.fillStyle = q; }
+  else g.fillStyle = K.creme;
+  g.beginPath(); g.arc(x, y, f.r, 0, 6.2832); g.fill();
+}
+const gb = $("back").getContext("2d"), gf = $("front").getContext("2d");
+function achtergrond(t) {
+  gb.globalAlpha = 1; gb.fillStyle = K.zwart; gb.fillRect(0, 0, W, H);
+  const gloei = gb.createRadialGradient(CX, logoMidY, 0, CX, logoMidY, 640);
+  for (let i = 0; i <= 10; i++) gloei.addColorStop(i / 10, `rgba(162,3,19,${(.27 * (1 - smooth(i / 10)) ** 1.3).toFixed(4)})`);
+  gb.fillStyle = gloei; gb.fillRect(0, 0, W, H);
+  gb.drawImage(korrel, 0, 0);
+  gf.clearRect(0, 0, W, H);
+  for (const f of vlokken) tekenVlok(f.voor ? gf : gb, f, t);
+  gb.globalAlpha = gf.globalAlpha = 1;
+}
+
+/* ---------- TIJDLIJN ---------- */
+const MUTS_RAAK = 1.10;
+const VAL = .27, VALHOOGTE = 330;
+const OBJ = [ // start, x, gewicht (deuk/trilling), stofbreedte, wiebel (graden, hz, fase)
+  { id: "halter",     t0: 2.30, x: L.halter,     kracht: .8, b: 118, w: [.35, .30, 0] },
+  { id: "kettlebell", t0: 2.55, x: L.kettlebell, kracht: 1.2, b: 52, w: [.7, .26, 2] },
+  { id: "schijf",     t0: 2.80, x: L.schijf,     kracht: .9, b: 24, w: [1.0, .22, 4] },
+].map(o => ({ ...o, raak: o.t0 + VAL }));
+const wolkjes = OBJ.flatMap(o => Array.from({ length: 14 }, (_, i) => ({
+  o, kant: i % 2 ? 1 : -1, d: lerp(6, 58, rnd()), h: lerp(0, 20, rnd()), r: lerp(7, 15, rnd()) * (o.kracht * .4 + .55),
+})));
+$("stof").innerHTML = OBJ.map(o => `<g id="${o.id}S" fill="${TINT.cremeSchaduw}">` +
+  wolkjes.map((w, i) => w.o === o ? `<circle id="w${i}"/>` : "").join("") + "</g>").join("");
+const STOFDUUR = .45;
+
+function render(t) {
+  achtergrond(t);
+
+  /* Beeldtrilling bij elke landing */
+  let sx = 0, sy = 0;
+  for (const o of OBJ) { const d = t - o.raak; sy += 3.2 * o.kracht * veer(d, 16, 9); sx += 1.4 * o.kracht * veer(d, 16, 12); }
+  set("wereld", { transform: `translate(${sx.toFixed(3)},${sy.toFixed(3)})` });
+
+  /* 0.3-0.8 logo + lijnen */
+  const lp = prog(t, .3, .8), ls = lerp(.4, 1, outBack(lp, 1.25));
+  const klap = t - MUTS_RAAK, dip = 13 * veer(klap, 8.5, 3.4), knijp = .035 * veer(klap, 8.5, 3.4);
+  set("logo", { opacity: prog(t, .3, .42),
+    transform: `translate(${CX},${logoMidY + dip}) scale(${ls * (1 + knijp * .5)},${ls * (1 - knijp)}) translate(${-CX},${-logoMidY})` });
+  const lb = L.lijnBreed * outQuint(lp);
+  for (const id of ["lijnB", "lijnO"]) set(id, { x: CX - lb / 2, width: lb });
+
+  /* 0.9-1.4 muts: val, twee stuiters, daarna stil op het logo */
+  const m = L.muts; let h = 0, mx = 0, rot = m.rot;
+  if (t < MUTS_RAAK) { const p = prog(t, .9, MUTS_RAAK); h = 640 * (1 - p * p);
+    mx = -185 * (1 - Math.exp(-h / 62)); rot += 20 * (1 - p); } // boogje van links: langs de kopregel, niet eroverheen
+  else if (t < 1.27) { const p = prog(t, MUTS_RAAK, 1.27); h = 15 * 4 * p * (1 - p); }
+  else if (t < 1.39) { const p = prog(t, 1.27, 1.39); h = 6 * 4 * p * (1 - p); }
+  rot += 7 * veer(klap, 9, 3);
+  const deuk = .22 * Math.exp(-Math.max(klap, 0) * 26) * (klap >= 0) + .10 * Math.exp(-Math.max(t - 1.27, 0) * 26) * (t >= 1.27);
+  set("muts", { visibility: t < .9 ? "hidden" : "visible",
+    transform: `translate(${m.x + mx},${m.y - h + dip * 1.05}) rotate(${rot}) scale(${m.s * (1 + deuk * .5)},${m.s * (1 - deuk)})` });
+  const zwaai = 34 * prog(t, .9, 1.0) * (t < MUTS_RAAK) + (klap >= 0 ? 34 * Math.exp(-7 * klap) * Math.cos(2 * Math.PI * 2.1 * klap) : 0)
+    + 5 * smooth(prog(t, 1.5, 2.6)) * Math.sin(2 * Math.PI * .42 * (t - 1.5));
+  const mp = mutsPaden(zwaai);
+  $("mKroon").setAttribute("d", mp.kroon); $("mVouw").setAttribute("d", mp.vouw); $("mZij").setAttribute("d", mp.zij);
+  set("mPompon", { transform: `translate(${mp.pompon})` });
+
+  /* 1.4-1.7 FIJNE */
+  const om = (y, s) => `translate(${CX},${y}) scale(${s}) translate(${-CX},${-y})`;
+  const fp = prog(t, 1.4, 1.7);
+  set("fijne", { opacity: outCubic(fp), transform: om(L.fijne.y - 48, lerp(.86, 1, outCubic(fp))) });
+
+  /* 1.7-2.1 FEESTDAGEN. onthuld vanuit het midden */
+  const ep = prog(t, 1.7, 2.1), eb = (feestBreed + 24) * outCubic(clamp(ep / .75));
+  set("feestRect", { x: CX - eb / 2, width: eb });
+  set("feest", { transform: om(L.feest.y - 80, lerp(.88, 1, outBack(ep, 2.2))) });
+
+  /* 2.2-2.6 bedankttekst */
+  for (const [id, a] of [["bedankt", 2.2], ["vooruit", 2.32]]) { const p = outCubic(prog(t, a, a + .28)); set(id, { opacity: p, transform: `translate(0,${14 * (1 - p)})` }); }
+
+  /* 2.3-3.3 objecten */
+  const gl = L.grondBreed * outQuint(prog(t, 2.2, 2.55)); set("grond", { x: CX - gl / 2, width: gl });
+  for (const o of OBJ) {
+    const p = prog(t, o.t0, o.raak), d = t - o.raak, y = L.grond - VALHOOGTE * (1 - p ** 1.8);
+    const sq = d < 0 ? -.05 * p : .17 * o.kracht * Math.exp(-15 * d) * Math.cos(2 * Math.PI * 4.6 * d);
+    const [ga, gh, gfz] = o.w, wi = ga * smooth(prog(t, 3.3, 4.3)) * Math.sin(2 * Math.PI * gh * (t - 3.3) + gfz);
+    // Tijdens de val komt het object zacht onder de tekst vandaan; na de landing geen masker meer
+    if (t < o.raak) $(o.id + "M").setAttribute("mask", "url(#valMask)"); else $(o.id + "M").removeAttribute("mask");
+    set(o.id, { visibility: t < o.t0 ? "hidden" : "visible",
+      transform: `translate(${o.x},${y}) rotate(${wi.toFixed(4)}) scale(${1 + sq * .55},${1 - sq})` });
+  }
+  for (const o of OBJ) { const p = prog(t, o.raak, o.raak + STOFDUUR); set(o.id + "S", { opacity: p > 0 && p < 1 ? .5 * (1 - p) ** 1.5 : 0 }); }
+  wolkjes.forEach((w, i) => { const e = outCubic(prog(t, w.o.raak, w.o.raak + STOFDUUR)), r = w.r * lerp(.5, 1.1, e);
+    set("w" + i, { cx: w.o.x + w.kant * (w.o.b + w.d * e), cy: L.grond - r * .8 - w.h * e, r }); });
+}
+
+/* Klaar zodra lettertypes en logo echt geladen zijn */
+window.ready = (async () => {
+  const f = await Promise.all([document.fonts.load('400 100px Anton', T.titel2), document.fonts.load('700 40px Inter', T.bedankt)]);
+  if (f.some(x => !x.length)) throw new Error("Lettertype niet geladen – draai eerst npm install");
+  const im = new Image(); im.src = CONFIG.logo; await im.decode();
+  zetTeksten(); render(0);
+  if (!new URLSearchParams(location.search).has("render")) { // voorvertoning in de browser
+    const s = performance.now(); (function lus() { render(((performance.now() - s) / 1000) % CONFIG.duur); requestAnimationFrame(lus); })();
+  }
+  return true;
+})();
+</script>
+</body>
+</html>

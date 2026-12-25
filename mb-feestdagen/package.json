@@ -1,0 +1,7 @@
+{
+  "name": "mb-feestdagen",
+  "private": true,
+  "type": "module",
+  "scripts": { "stills": "node render.mjs --stills", "render": "node render.mjs" },
+  "dependencies": { "@fontsource/anton": "^5.0.0", "@fontsource/inter": "^5.0.0" }
+}
